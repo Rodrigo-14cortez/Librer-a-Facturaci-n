@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import sv.edu.ues.libreria.entity.Venta;
 import sv.edu.ues.libreria.entity.VentaDetalle;
@@ -93,7 +95,7 @@ public class VentaService {
         orden.subtotal = orden.total;
         dao.guardar(orden);
         if (datos.confirmar()) {
-            cerrar(orden, usuario);
+            aplicarConfirmacion(orden, orden.detalles, catalogo, usuario);
         }
         dao.cargarGeneradas(orden);
         return resumen(orden);
@@ -133,6 +135,10 @@ public class VentaService {
             }
             catalogo.put(id, producto);
         }
+        aplicarConfirmacion(orden, lineas, catalogo, usuario);
+    }
+
+    private void aplicarConfirmacion(Venta orden, List<VentaDetalle> lineas, Map<UUID, Producto> catalogo, Usuario usuario) {
         for (var linea : lineas) {
             inventario.descontar(linea, catalogo.get(linea.getProducto().getId()), usuario);
         }
