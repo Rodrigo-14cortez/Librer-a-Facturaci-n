@@ -1,0 +1,29 @@
+<?xml version="1.0" ?>
+<server description="Libreria comercial">
+  <featureManager>
+    <feature>faces-4.1</feature>
+    <feature>enterpriseBeansLite-4.0</feature>
+    <feature>persistence-3.2</feature>
+    <feature>restfulWS-4.0</feature>
+    <feature>jsonb-3.0</feature>
+    <feature>validation-3.1</feature>
+    <feature>jdbc-4.2</feature>
+  </featureManager>
+  <variable name="DB_HOST" defaultValue="127.0.0.1"/>
+  <variable name="DB_PORT" defaultValue="5432"/>
+  <variable name="DB_NAME" defaultValue="libreria"/>
+  <httpEndpoint id="defaultHttpEndpoint" host="127.0.0.1" httpPort="9080" httpsPort="-1"/>
+  <library id="PostgresLib">
+    <fileset dir="${server.config.dir}/jdbc" includes="postgresql-42.7.14.jar"/>
+  </library>
+  <connectionManager id="LibreriaConnectionManager" connectionTimeout="10s" maxPoolSize="10" minPoolSize="0"/>
+  <dataSource id="libreriaDS" jndiName="jdbc/libreriaDS" transactional="true"
+              connectionManagerRef="LibreriaConnectionManager">
+    <jdbcDriver libraryRef="PostgresLib"/>
+    <properties.postgresql serverName="${DB_HOST}" portNumber="${DB_PORT}" databaseName="${DB_NAME}"
+                           user="${DB_USER}" password="${DB_PASSWORD}"
+                           connectTimeout="5s" socketTimeout="10s" stringType="unspecified"/>
+  </dataSource>
+  <webApplication location="libreria.war" contextRoot="/"/>
+  <logging consoleLogLevel="INFO" traceSpecification="*=info"/>
+</server>

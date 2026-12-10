@@ -1,0 +1,108 @@
+.app .ui-datatable.tabla {
+    min-width: 0;
+    margin-bottom: var(--esp-4);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-tarjeta);
+    background: var(--superficie);
+    box-shadow: var(--sombra);
+}
+
+.app .tabla .ui-datatable-tablewrapper {
+    overflow-x: auto;
+    border-radius: var(--radio-tarjeta) var(--radio-tarjeta) 0 0;
+}
+
+.app .tabla table {
+    table-layout: auto;
+}
+
+.app .tabla :is(th, td) {
+    padding: var(--esp-3);
+    overflow-wrap: anywhere;
+}
+
+.app .tabla thead th {
+    border: 0;
+    border-bottom: 1px solid var(--borde);
+    background: var(--superficie-suave);
+    color: var(--texto);
+    text-align: left;
+    font-size: var(--texto-p);
+    font-weight: 680;
+}
+
+.app .tabla tbody td {
+    border: 0;
+    border-bottom: 1px solid var(--borde);
+    background: var(--superficie);
+    color: var(--texto);
+}
+
+.app .tabla tr:hover td {
+    background: var(--fondo);
+}
+
+.app .tabla :is(th, td).importe {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.app .tabla .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--esp-1);
+}
+
+.app .tabla .acciones :is(.ui-button, .boton-enlace) {
+    min-height: var(--accion-tabla);
+    padding: var(--esp-1) var(--esp-2);
+    font-size: var(--texto-p);
+}
+
+.app .tabla .ui-datatable-empty-message td {
+    padding: var(--esp-8) var(--esp-4);
+    color: var(--texto-secundario);
+    text-align: center;
+}
+
+.app .tabla .ui-paginator {
+    border: 0;
+    border-top: 1px solid var(--borde);
+    border-radius: 0 0 var(--radio-tarjeta) var(--radio-tarjeta);
+    background: var(--superficie);
+    color: var(--texto-secundario);
+}
+
+.app .tabla .ui-paginator :is(.ui-paginator-page, .ui-paginator-next, .ui-paginator-prev) {
+    min-width: var(--accion-tabla);
+    min-height: var(--accion-tabla);
+}
+
+.app .tabla .ui-paginator .ui-state-active {
+    background: var(--verde-suave);
+    color: var(--verde-profundo);
+}
+
+.app .tabla .ui-datatable-footer {
+    border: 0;
+    border-radius: 0 0 var(--radio-tarjeta) var(--radio-tarjeta);
+    background: var(--superficie);
+    color: var(--texto-secundario);
+    text-align: left;
+    font-weight: normal;
+}
+
+@media (max-width: 38rem) {
+    .app .tabla.ui-datatable-reflow td.importe {
+        text-align: left;
+    }
+}
+
+@media (min-width: 68rem) {
+    .app .tabla .acciones {
+        flex-wrap: nowrap;
+        white-space: nowrap;
+    }
+}

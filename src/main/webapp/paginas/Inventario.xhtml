@@ -1,0 +1,109 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html" xmlns:pt="jakarta.faces.passthrough" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="primefaces"
+                template="/WEB-INF/plantillas/general.xhtml">
+    <ui:define name="titulo">Inventario</ui:define>
+    <ui:define name="modo">Consulta cuántas unidades hay y registra sus movimientos.</ui:define>
+    <ui:define name="head"><h:outputStylesheet library="estilos" name="inventario.css"/></ui:define>
+    <ui:define name="contenido">
+        <h:form id="consulta" styleClass="inventario">
+            <h:panelGroup id="filtros" layout="block" styleClass="filtros">
+                <div class="campo">
+                    <h:outputLabel for="nombre" value="Producto"/>
+                    <h:inputText id="nombre" value="#{inventarioModel.nombre}" maxlength="180">
+                        <f:validateLength maximum="180"/>
+                    </h:inputText>
+                    <h:message for="nombre"/>
+                </div>
+                <div class="campo">
+                    <p:outputLabel for="categoria" value="Categoría"/>
+                    <p:autoComplete id="categoria" value="#{inventarioModel.categoria}" completeMethod="#{inventarioModel.buscarCategorias}"
+                                    var="opcion" itemValue="#{opcion}" converter="opcionComercial" forceSelection="true" itemLabel="#{opcion.nombre}" dropdown="true"/>
+                </div>
+                <p:commandButton id="buscar" value="Buscar" icon="pi pi-search" styleClass="boton-secundario" pt:data-boton-buscar="true" action="#{inventarioModel.buscar}"
+                                 process="@this filtros" update="tabla mensajes detalle"/>
+                <p:commandButton id="limpiar" value="Limpiar" styleClass="boton-terciario"
+                                 action="#{inventarioModel.limpiarFiltros}" process="@this" resetValues="true"
+                                 pt:data-limpiar-filtros="true" update="filtros tabla mensajes detalle"/>
+                <p:defaultCommand target="buscar" scope="filtros"/>
+            </h:panelGroup>
+            <p:dataTable id="tabla" styleClass="tabla" var="fila" value="#{inventarioModel.listado}" lazy="true"
+                         paginator="true" rows="20" rowsPerPageTemplate="10,20,50"
+                         paginatorAlwaysVisible="true" currentPageReportTemplate="{totalRecords} resultados"
+                         paginatorPosition="bottom" paginatorTemplate="{CurrentPageReport} {PreviousPageLink} {PageLinks} {NextPageLink} {RowsPerPageDropdown}" reflow="true"
+                         emptyMessage="#{inventarioModel.errorConsulta ? 'Listado no disponible.' : 'No hay registros para estos filtros.'}">
+                <p:ajax event="page" update=":consulta:mensajes"/>
+                <p:column headerText="Producto">
+                    <h:outputText value="#{fila.nombre}"/>
+                </p:column>
+                <p:column headerText="Código interno">
+                    <h:outputText value="#{fila.sku}"/>
+                </p:column>
+                <p:column headerText="Disponible" styleClass="importe">
+                    <h:outputText value="#{fila.controlaExistencias ? fila.existencia : '—'}"/>
+                </p:column>
+                <p:column headerText="Control de inventario">
+                    <h:outputText value="#{fila.controlaExistencias ? 'Con seguimiento' : 'Sin seguimiento'}"/>
+                </p:column>
+                <p:column headerText="Detalle">
+                    <div class="acciones">
+                        <p:commandButton value="Ver" styleClass="boton-terciario" action="#{inventarioModel.ver(fila)}"
+                                         process="@this" update=":consulta:detalle"/>
+                        <p:commandButton id="movimiento" value="Registrar movimiento" styleClass="boton-movimiento" rendered="#{inventarioModel.administrador and fila.controlaExistencias}"
+                                         action="#{inventarioModel.nuevo(fila.productoId)}" process="@this"
+                                         update=":edicion:dialogo" resetValues="true" oncomplete="PF('movimiento').show()"/>
+                        <h:link value="Historial" outcome="/paginas/Historial" rendered="#{inventarioModel.administrador}">
+                            <f:param name="producto" value="#{fila.productoId}"/>
+                        </h:link>
+                    </div>
+                </p:column>
+            </p:dataTable>
+            <p:messages id="mensajes" showDetail="false"/>
+            <h:panelGroup id="detalle" layout="block">
+                <h:panelGroup rendered="#{not empty inventarioModel.seleccionado}" layout="block" styleClass="detalle">
+                    <h2><h:outputText value="#{inventarioModel.seleccionado.nombre}"/></h2>
+                    <dl class="fila-detalles">
+                        <div><dt>Unidad</dt><dd>#{inventarioModel.detalleProducto.unidadMedida}</dd></div>
+                        <div><dt>Estado</dt><dd>#{inventarioModel.detalleProducto.activo ? 'Activo' : 'Inactivo'}</dd></div>
+                        <div><dt>Disponible</dt><dd>#{inventarioModel.seleccionado.controlaExistencias ? inventarioModel.seleccionado.existencia : 'Sin seguimiento'}</dd></div>
+                    </dl>
+
+                </h:panelGroup>
+            </h:panelGroup>
+        </h:form>
+        <h:form id="edicion" rendered="#{inventarioModel.administrador}">
+            <p:dialog id="dialogo" styleClass="dialogo-edicion" focus="tipo" widgetVar="movimiento" header="Registrar movimiento" modal="true" responsive="true" draggable="false" onShow="window.LibreriaUI?.vigilarDialogo?.(this)" fitViewport="true" resizable="false">
+                <h:panelGroup id="campos" layout="block" styleClass="campos formulario-vertical">
+                    <p:messages globalOnly="true"/>
+                    <div class="campo">
+                        <p:outputLabel for="tipo" value="Tipo"><span class="obligatorio" aria-label="obligatorio">*</span></p:outputLabel>
+                        <h:selectOneMenu id="tipo" pt:aria-required="true" value="#{inventarioModel.tipo}">
+                            <f:selectItem itemLabel="Seleccione" noSelectionOption="true"/>
+                            <f:selectItems value="#{inventarioModel.tipos}" var="tipo" itemValue="#{tipo}" itemLabel="#{tipo eq 'ENTRADA' ? 'Entrada' : tipo eq 'SALIDA' ? 'Salida' : 'Ajuste'}"/>
+                        </h:selectOneMenu>
+                        <p:message for="tipo"/>
+                    </div>
+                    <div class="campo">
+                        <p:outputLabel for="cantidad" value="Cantidad"><span class="obligatorio" aria-label="obligatorio">*</span></p:outputLabel>
+                        <p:inputNumber id="cantidad" pt:aria-required="true" value="#{inventarioModel.cantidad}" decimalPlaces="3" padControl="false" decimalSeparator="."
+                                       thousandSeparator="" minValue="-99999999999.999" maxValue="99999999999.999"/>
+                        <p:message for="cantidad"/>
+                        <small class="ayuda">Para entradas y salidas, ingresa una cantidad positiva. Para ajustes, usa el signo según corresponda.</small>
+                    </div>
+                    <div class="campo">
+                        <p:outputLabel for="motivo" value="Motivo"><span class="obligatorio" aria-label="obligatorio">*</span></p:outputLabel>
+                        <p:inputTextarea id="motivo" pt:aria-required="true" value="#{inventarioModel.motivo}" rows="3"/>
+                        <p:message for="motivo"/>
+                    </div>
+                </h:panelGroup>
+                <f:facet name="footer">
+                    <div class="acciones-formulario">
+                        <p:commandButton value="Cancelar" type="button" styleClass="boton-secundario" onclick="PF('movimiento').hide()"/>
+                        <p:commandButton value="Guardar" styleClass="boton-guardar-formulario" disableOnAjax="true" action="#{inventarioModel.registrar}" process="@this campos"
+                                         update="campos" oncomplete="if (args &amp;&amp; !args.validationFailed) PF('movimiento').hide()"/>
+                    </div>
+                </f:facet>
+            </p:dialog>
+        </h:form>
+    </ui:define>
+</ui:composition>

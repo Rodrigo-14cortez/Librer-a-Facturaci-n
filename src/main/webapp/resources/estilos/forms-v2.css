@@ -1,0 +1,255 @@
+.filtros {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: var(--esp-3);
+    margin-bottom: var(--esp-5);
+    padding: var(--esp-4);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-tarjeta);
+    background: var(--superficie);
+    box-shadow: var(--sombra);
+}
+
+.filtros > .campo {
+    flex: 1 1 10rem;
+    max-width: 21rem;
+}
+
+.filtros > .campo--pequeno, .filtros > .campo:has(select) {
+    flex: 0 1 10rem;
+}
+
+.campo {
+    display: grid;
+    align-content: start;
+    align-items: center;
+    gap: var(--esp-1);
+    min-width: 0;
+}
+
+.campo > label {
+    color: var(--texto);
+    font-weight: 620;
+}
+
+.obligatorio {
+    margin-inline-start: var(--esp-1);
+    color: var(--error);
+}
+
+.ayuda {
+    color: var(--texto-secundario);
+    font-size: var(--texto-p);
+}
+
+.app .campo :is(input:not([type="checkbox"]):not([type="hidden"]), select, textarea) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: var(--control);
+    padding: var(--esp-2) var(--esp-3);
+    border: 1px solid var(--borde-control);
+    border-radius: var(--radio-control);
+    background: var(--superficie);
+    color: var(--texto);
+    font: inherit;
+}
+
+.app .campo textarea {
+    resize: vertical;
+}
+
+.app .campo :is(.ui-autocomplete, .ui-calendar, .ui-inputnumber, .ui-password) {
+    width: 100%;
+    min-width: 0;
+}
+
+.app .campo :is(.ui-autocomplete-dd, .ui-calendar-w-btn) {
+    display: flex;
+}
+
+.app .campo :is(.ui-autocomplete-dd, .ui-calendar-w-btn) input {
+    flex: 1;
+    border-radius: var(--radio-control) 0 0 var(--radio-control);
+}
+
+.app .campo :is(.ui-autocomplete-dropdown, .ui-datepicker-trigger) {
+    flex: 0 0 var(--control);
+    position: relative;
+    height: auto;
+    padding: 0;
+    border-radius: 0 var(--radio-control) var(--radio-control) 0;
+    background: var(--verde-suave);
+    color: var(--verde-profundo);
+}
+
+.app .campo :is(.ui-message-error, .ui-state-error) {
+    color: var(--error);
+    border-color: var(--error);
+}
+
+.campos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--esp-4);
+}
+
+.campos > :is(.ui-messages, .campo--ancho, details) {
+    grid-column: 1 / -1;
+}
+
+.campos.formulario-vertical {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.formulario-vertical > .ui-messages:empty {
+    display: none;
+}
+
+.descripcion-formulario {
+    margin: 0;
+    color: var(--texto-secundario);
+}
+
+.campo--casilla {
+    grid-template-columns: auto 1fr;
+    justify-content: start;
+    align-items: center;
+}
+
+.campo--casilla label {
+    cursor: pointer;
+}
+
+.app .ui-dialog.dialogo-edicion {
+    --medida-dialogo: min(var(--ancho-dialogo), calc(100vw - var(--esp-8)));
+    box-sizing: border-box;
+    /* PrimeFaces asigna width al abrir el diálogo. Estos límites fijan la medida adaptable. */
+    min-width: var(--medida-dialogo);
+    max-width: var(--medida-dialogo);
+    margin-block: var(--esp-3);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-tarjeta);
+    box-shadow: var(--sombra-dialogo);
+}
+
+.app .ui-dialog.dialogo-grande {
+    --medida-dialogo: min(var(--ancho-dialogo-grande), calc(100vw - var(--esp-8)));
+}
+
+.app .ui-dialog.dialogo-edicion > .ui-dialog-content {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.app .ui-dialog :is(.ui-dialog-titlebar, .ui-dialog-content, .ui-dialog-footer) {
+    padding: var(--esp-4) var(--esp-5);
+}
+
+.app .ui-dialog .ui-dialog-titlebar {
+    border-bottom: 1px solid var(--borde);
+}
+
+.app .ui-dialog .ui-dialog-footer {
+    display: flex;
+    justify-content: end;
+    flex-wrap: wrap;
+    gap: var(--esp-2);
+    border-top: 1px solid var(--borde);
+}
+
+.app .ui-dialog.dialogo-edicion > .ui-dialog-footer {
+    display: block;
+}
+
+.acciones-formulario {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--esp-3);
+    width: 100%;
+    margin-inline-start: auto;
+}
+
+.dialogo-grande .acciones-formulario {
+    max-width: calc(var(--ancho-dialogo) - var(--esp-8));
+}
+
+.app .acciones-formulario .ui-button {
+    min-width: 0;
+    margin: 0;
+    padding: var(--esp-2) var(--esp-3);
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.app .acciones-formulario .ui-button .ui-button-text {
+    padding: 0;
+    line-height: 1.25;
+}
+
+.app .dialogo-edicion :is(input, select, textarea, summary, .ui-button):focus-visible {
+    outline: .15rem solid var(--foco);
+    outline-offset: .15rem;
+}
+
+.app .boton-guardar-formulario.ui-state-loading {
+    cursor: wait;
+}
+
+@media (max-width: 38rem) {
+    .campos {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .filtros > .campo {
+        max-width: none;
+    }
+
+    .app .ui-dialog.dialogo-edicion > :is(.ui-dialog-titlebar, .ui-dialog-content, .ui-dialog-footer) {
+        padding-inline: var(--esp-4);
+    }
+}
+
+.formulario-vertical .campos-adicionales {
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-control);
+}
+
+.formulario-vertical .campos-adicionales > summary {
+    box-sizing: border-box;
+    width: auto;
+    min-height: var(--control);
+    padding: var(--esp-3);
+}
+
+.formulario-vertical .campos-adicionales > .campos {
+    padding: 0 var(--esp-3) var(--esp-3);
+}
+
+.campos-adicionales summary {
+    width: fit-content;
+    padding: var(--esp-2) 0;
+    color: var(--verde-profundo);
+    cursor: pointer;
+    font-weight: 650;
+}
+
+
+.app .campo :is(.ui-autocomplete-dropdown, .ui-datepicker-trigger) .ui-icon {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+}
+
+.app .campo .ui-message:empty {
+    display: none;
+}
+
+.app .campo .ui-message-error {
+    margin: 0;
+    padding: var(--esp-1) var(--esp-2);
+    border-radius: var(--radio-control);
+    background: var(--error-fondo);
+}

@@ -1,0 +1,125 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core" xmlns:ui="jakarta.faces.facelets"
+                xmlns:pt="jakarta.faces.passthrough" xmlns:p="primefaces">
+    <h:panelGroup id="puesto" layout="block">
+        <p:messages id="errores" showDetail="false" globalOnly="true"/>
+        <h:panelGroup rendered="#{not modelo.compra and not empty modelo.ultimaVenta}" layout="block" styleClass="tarjeta venta-registrada">
+            <div>
+                <h2>Venta n.º #{modelo.ultimaVenta.numeroInterno}</h2>
+                <span class="estado #{modelo.ultimaVenta.estado eq 'CONFIRMADA' ? 'estado--bien' : 'estado--alerta'}">#{modelo.ultimaVenta.estado eq 'CONFIRMADA' ? 'Confirmada' : 'Guardada como borrador'}</span>
+            </div>
+            <h:link outcome="/paginas/Pagos" value="Registrar pago" styleClass="boton-enlace boton-secundario"
+                    rendered="#{modelo.ultimaVenta.estado eq 'CONFIRMADA'}">
+                <f:param name="venta" value="#{modelo.ultimaVenta.id}"/>
+            </h:link>
+        </h:panelGroup>
+        <div class="editor-operacion #{modelo.compra ? 'editor-compra' : 'editor-venta'}">
+            <section class="tarjeta articulos-operacion" aria-labelledby="titulo-articulos">
+                <h2 id="titulo-articulos">Artículos</h2>
+                <h:panelGroup id="entrada" layout="block" styleClass="entrada-articulos">
+                    <div class="campo buscador-articulo">
+                        <p:outputLabel for="producto" value="Buscar producto por nombre"/>
+                        <p:autoComplete id="producto" value="#{modelo.producto}" completeMethod="#{modelo.buscarProductos}"
+                                        var="opcion" itemValue="#{opcion}" converter="opcionComercial" forceSelection="true"
+                                        itemLabel="#{opcion.nombre}" dropdown="true" queryDelay="350"
+                                        emptyMessage="No se encontraron productos." pt:aria-required="true"/>
+                    </div>
+                    <div class="campo">
+                        <p:outputLabel for="cantidad" value="Cantidad"/>
+                        <p:inputNumber id="cantidad" value="#{modelo.cantidad}" decimalPlaces="3" padControl="false" decimalSeparator="."
+                                       thousandSeparator="" minValue="0" maxValue="99999999999.999" pt:aria-required="true"/>
+                        <p:message for="cantidad"/>
+                    </div>
+                    <h:panelGroup layout="block" styleClass="campo" rendered="#{modelo.compra}">
+                        <p:outputLabel for="costo" value="Costo unitario ($)"/>
+                        <p:inputNumber id="costo" value="#{modelo.costo}" decimalPlaces="4" decimalSeparator="."
+                                       thousandSeparator="" minValue="0" maxValue="9999999999.9999" pt:aria-required="true"/>
+                        <p:message for="costo"/>
+                    </h:panelGroup>
+                    <p:commandButton id="agregar" value="#{modelo.editandoLinea ? 'Aplicar cambios' : 'Agregar'}"
+                                     icon="pi pi-plus" styleClass="boton-secundario" action="#{modelo.agregar}"
+                                     process="@this entrada" update="entrada lineas total errores" disableOnAjax="true"/>
+                    <p:commandButton value="Cancelar cambios" styleClass="boton-terciario" rendered="#{modelo.editandoLinea}"
+                                     action="#{modelo.limpiarLinea}" process="@this" update="entrada" resetValues="true"/>
+                </h:panelGroup>
+                <p:dataTable id="lineas" value="#{modelo.lineas}" var="item" styleClass="tabla tabla-lineas"
+                             reflow="true" emptyMessage="Busca un producto y agrégalo para comenzar.">
+                    <p:column headerText="Producto"><h:outputText value="#{item.nombre}"/></p:column>
+                    <p:column headerText="Cantidad" styleClass="importe"><h:outputText value="#{item.cantidad}"/></p:column>
+                    <p:column headerText="#{modelo.compra ? 'Costo' : 'Precio'}" styleClass="importe">
+                        <h:outputText value="#{item.precio}"><f:convertNumber type="currency" currencySymbol="$" locale="es_SV" maxFractionDigits="4"/></h:outputText>
+                    </p:column>
+                    <p:column headerText="Importe" styleClass="importe">
+                        <h:outputText value="#{item.importe}"><f:convertNumber type="currency" currencySymbol="$" locale="es_SV"/></h:outputText>
+                    </p:column>
+                    <p:column headerText="Acciones">
+                        <div class="acciones">
+                            <p:commandButton value="Editar" styleClass="boton-terciario" action="#{modelo.editarLinea(item)}"
+                                             process="@this" update=":edicion:entrada" resetValues="true"
+                                             oncomplete="document.getElementById('edicion:cantidad_input')?.focus()"/>
+                            <p:commandButton value="Quitar" styleClass="boton-terciario" action="#{modelo.quitar(item)}"
+                                             process="@this" update=":edicion:entrada :edicion:lineas :edicion:total"/>
+                        </div>
+                    </p:column>
+                </p:dataTable>
+            </section>
+            <aside class="tarjeta resumen-operacion" aria-labelledby="titulo-resumen">
+                <h2 id="titulo-resumen">Resumen de la #{modelo.compra ? 'compra' : 'venta'}</h2>
+                <h:panelGroup id="cabecera" layout="block" styleClass="datos-operacion">
+                    <h:panelGroup layout="block" styleClass="campo" rendered="#{modelo.desarrolloLocal}">
+                        <p:outputLabel for="responsable" value="Responsable"/>
+                        <p:autoComplete id="responsable" value="#{modelo.responsable}" completeMethod="#{modelo.buscarResponsables}"
+                                        var="opcion" itemValue="#{opcion}" itemLabel="#{opcion.nombre}" converter="opcionComercial"
+                                        forceSelection="true" dropdown="true" pt:aria-required="true"
+                                        emptyMessage="No hay responsables activos."/>
+                        <small class="ayuda">Selecciona a quien registra la operación. <h:link outcome="/paginas/Usuarios">Ver usuarios</h:link></small>
+                    </h:panelGroup>
+                    <div class="campo">
+                        <p:outputLabel for="contacto" value="#{contacto} (opcional)"/>
+                        <p:autoComplete id="contacto" value="#{modelo.contacto}" completeMethod="#{modelo.buscarContactos}"
+                                        var="opcion" itemValue="#{opcion}" converter="opcionComercial" forceSelection="true"
+                                        itemLabel="#{opcion.nombre}" dropdown="true" emptyMessage="Sin coincidencias."/>
+                    </div>
+                    <details class="campos-adicionales">
+                        <summary>Observaciones y opciones</summary>
+                        <h:panelGroup layout="block" styleClass="campo" rendered="#{modelo.compra}">
+                            <p:outputLabel for="referencia" value="Referencia (opcional)"/>
+                            <p:inputText id="referencia" value="#{modelo.referencia}" maxlength="120"/>
+                            <p:message for="referencia"/>
+                        </h:panelGroup>
+                        <h:panelGroup styleClass="campo campo--casilla" layout="block" rendered="#{not modelo.compra}">
+                            <p:selectBooleanCheckbox id="inmediata" value="#{modelo.confirmar}">
+                                <p:ajax process="@this" update=":edicion:confirmarVenta"/>
+                            </p:selectBooleanCheckbox>
+                            <p:outputLabel for="inmediata" value="Confirmar al guardar"/>
+                        </h:panelGroup>
+                        <div class="campo">
+                            <p:outputLabel for="observaciones" value="Observaciones (opcional)"/>
+                            <p:inputTextarea id="observaciones" value="#{modelo.observaciones}" rows="2"/>
+                        </div>
+                    </details>
+                </h:panelGroup>
+                <h:panelGroup id="total" layout="block" styleClass="totales-operacion" pt:aria-live="polite">
+                    <div><span>Subtotal</span>
+                        <h:outputText value="#{modelo.total}"><f:convertNumber type="currency" currencySymbol="$" locale="es_SV"/></h:outputText>
+                    </div>
+                    <div class="total-final"><span>Total estimado</span>
+                        <h:outputText value="#{modelo.total}"><f:convertNumber type="currency" currencySymbol="$" locale="es_SV"/></h:outputText>
+                    </div>
+                </h:panelGroup>
+                <h:panelGroup layout="block" styleClass="cierre-operacion" rendered="#{not modelo.compra}">
+                    <p:commandButton id="confirmarVenta" value="#{modelo.confirmar ? 'Confirmar venta' : 'Guardar borrador'}"
+                                     styleClass="boton-guardar-formulario"
+                                     action="#{modelo.guardar}" process="@this cabecera"
+                                     update="entrada cabecera errores" disableOnAjax="true"
+                                     oncomplete="if (args &amp;&amp; !args.validationFailed) document.getElementById('edicion:producto_input')?.focus()"/>
+                    <p:commandButton id="reiniciar" value="Limpiar venta" styleClass="boton-terciario"
+                                     action="#{modelo.nuevo}" process="@this"
+                                     update="puesto" resetValues="true">
+                        <p:confirm header="Limpiar venta" message="¿Quitar los artículos y datos de esta venta?"/>
+                    </p:commandButton>
+                </h:panelGroup>
+            </aside>
+        </div>
+    </h:panelGroup>
+</ui:composition>

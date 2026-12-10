@@ -1,0 +1,47 @@
+:root {
+    --verde-profundo: #173b30;
+    --verde-principal: #28664f;
+    --verde-hover: #1f503f;
+    --verde-suave: #eaf4ee;
+    --verde-menu: #265043;
+    --texto-menu: #e8f3ec;
+    --texto-menu-secundario: #bed5c7;
+    --fondo: #f7f9f7;
+    --superficie: #ffffff;
+    --superficie-suave: #f0f5f1;
+    --texto: #1e2924;
+    --texto-secundario: #58675f;
+    --borde: #dbe4dd;
+    --borde-control: #819288;
+    --foco: #237653;
+    --error: #962e2c;
+    --error-fondo: #fceeee;
+    --advertencia: #744b17;
+    --advertencia-fondo: #fff3df;
+    --exito: #206043;
+    --exito-fondo: #eaf4ee;
+    --tipo: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --texto-p: .875rem;
+    --texto-m: 1rem;
+    --texto-g: 1.25rem;
+    --titulo: clamp(1.8rem, 2.5vw, 2.4rem);
+    --esp-1: .25rem;
+    --esp-2: .5rem;
+    --esp-3: .75rem;
+    --esp-4: 1rem;
+    --esp-5: 1.25rem;
+    --esp-6: 1.5rem;
+    --esp-8: 2rem;
+    --radio-control: .5rem;
+    --radio-tarjeta: .875rem;
+    --radio-pildora: 999px;
+    --sombra: 0 1px 2px #173b3010, 0 5px 15px #173b3007;
+    --sombra-dialogo: 0 14px 44px #173b3033;
+    --control: 2.75rem;
+    --accion-tabla: 2.25rem;
+    --ancho-menu: 14.25rem;
+    --ancho-contenido: 92rem;
+    --ancho-dialogo: 34rem;
+    --ancho-dialogo-grande: 67rem;
+    /* Media queries no admiten var(). Umbrales compartidos: 68rem, 52rem y 38rem. */
+}

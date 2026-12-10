@@ -1,0 +1,5 @@
+.app .inventario .acciones .boton-movimiento {
+    background: var(--verde-suave);
+    border-color: var(--borde);
+    color: var(--verde-profundo);
+}

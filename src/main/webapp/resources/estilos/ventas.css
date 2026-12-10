@@ -1,0 +1,36 @@
+.editor-venta {
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+    margin-bottom: var(--esp-8);
+}
+
+.editor-venta .resumen-operacion {
+    border-top: .25rem solid var(--verde-principal);
+}
+
+.editor-venta .buscador-articulo input {
+    min-height: 3rem;
+}
+
+.editor-venta .total-final {
+    font-size: var(--texto-g);
+}
+
+.venta-registrada {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--esp-3);
+    flex-wrap: wrap;
+    margin-bottom: var(--esp-4);
+    background: var(--verde-suave);
+}
+
+.venta-registrada h2 {
+    margin-bottom: var(--esp-1);
+}
+
+@media (max-width: 68rem) {
+    .editor-venta {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
