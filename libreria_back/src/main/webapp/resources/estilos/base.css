@@ -1,0 +1,53 @@
+.app {
+    margin: 0;
+    color: var(--texto);
+    background: var(--fondo);
+    font: var(--texto-m)/1.5 var(--tipo);
+}
+
+.app .ui-widget {
+    font-family: var(--tipo);
+}
+
+.app :is(h1, h2, h3) {
+    margin: 0;
+    line-height: 1.2;
+}
+
+.app h1 {
+    font-size: var(--titulo);
+    letter-spacing: -.04em;
+}
+
+.app h2 {
+    font-size: var(--texto-g);
+    letter-spacing: -.02em;
+}
+
+.app a {
+    color: var(--verde-principal);
+    text-underline-offset: .18em;
+}
+
+.app :focus-visible {
+    outline: .15rem solid var(--foco);
+    outline-offset: .15rem;
+}
+
+.app [hidden] {
+    display: none;
+}
+
+.saltar {
+    position: fixed;
+    z-index: 20000;
+    inset: var(--esp-3) auto auto var(--esp-3);
+    padding: var(--esp-2) var(--esp-4);
+    border-radius: var(--radio-control);
+    background: var(--superficie);
+    transform: translateY(-200%);
+}
+
+.saltar:focus {
+    transform: none;
+}

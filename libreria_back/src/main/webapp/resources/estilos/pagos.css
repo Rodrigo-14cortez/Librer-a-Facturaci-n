@@ -1,0 +1,46 @@
+.filtros-pagos .campo {
+    max-width: 27rem;
+}
+
+.resumen-pago {
+    margin-bottom: var(--esp-4);
+}
+
+.resumen-pago .estado {
+    margin-top: var(--esp-2);
+}
+
+.saldo-pago {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    margin-bottom: 0;
+    gap: var(--esp-3);
+}
+
+.saldo-pago > div {
+    padding: var(--esp-3);
+    border-radius: var(--radio-control);
+    background: var(--superficie-suave);
+}
+
+.saldo-pago .saldo-pendiente {
+    background: var(--verde-suave);
+    color: var(--verde-profundo);
+}
+
+.saldo-pago dd {
+    margin: var(--esp-1) 0 0;
+    font-size: var(--texto-g);
+    font-weight: 730;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 38rem) {
+    .saldo-pago {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .saldo-pago .saldo-pendiente {
+        grid-column: 1 / -1;
+    }
+}

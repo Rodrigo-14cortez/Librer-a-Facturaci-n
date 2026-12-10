@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html" xmlns:p="primefaces"
+      xmlns:pt="jakarta.faces.passthrough" xmlns:ui="jakarta.faces.facelets" lang="es-SV">
+<ui:insert name="metadatos"/>
+<h:head>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title><ui:insert name="titulo"/> · Librería</title>
+    <h:outputStylesheet library="estilos" name="tokens-v2.css"/>
+    <h:outputStylesheet library="estilos" name="base.css"/>
+    <h:outputStylesheet library="estilos" name="layout.css"/>
+    <h:outputStylesheet library="estilos" name="components.css"/>
+    <h:outputStylesheet library="estilos" name="forms-v2.css"/>
+    <h:outputStylesheet library="estilos" name="tables.css"/>
+    <ui:insert name="head"/>
+</h:head>
+<h:body styleClass="app">
+    <a class="saltar" href="#contenido-principal">Saltar al contenido</a>
+    <div class="distribucion">
+        <aside class="barra-lateral">
+            <h:link outcome="/paginas/Productos" styleClass="marca">
+                <span class="marca-icono pi pi-book" aria-hidden="true"></span>
+                <span>Librería</span>
+            </h:link>
+            <nav class="menu" aria-label="Menú principal">
+                <div class="menu-grupo" role="group" aria-labelledby="menu-1">
+                    <p class="menu-etiqueta" id="menu-1">Operaciones</p>
+                    <h:link outcome="/paginas/Ventas" styleClass="menu-enlace"
+                            pt:aria-current="#{view.viewId eq '/paginas/Ventas.xhtml' ? 'page' : 'false'}">
+                        <span class="pi pi-shopping-cart" aria-hidden="true"></span><span>Ventas</span>
+                    </h:link>
+                    <h:link outcome="/paginas/Compras" styleClass="menu-enlace"
+                            pt:aria-current="#{view.viewId eq '/paginas/Compras.xhtml' ? 'page' : 'false'}">
+                        <span class="pi pi-inbox" aria-hidden="true"></span><span>Compras</span>
+                    </h:link>
+                    <h:link outcome="/paginas/Pagos" styleClass="menu-enlace"
+                            pt:aria-current="#{view.viewId eq '/paginas/Pagos.xhtml' ? 'page' : 'false'}">
+                        <span class="pi pi-wallet" aria-hidden="true"></span><span>Pagos</span>
+                    </h:link>
+                </div>
+                <div class="menu-grupo" role="group" aria-labelledby="menu-2">
+                    <p class="menu-etiqueta" id="menu-2">Catálogo</p>
+                    <h:link outcome="/paginas/Productos" styleClass="menu-enlace"
+                            pt:aria-current="#{view.viewId eq '/paginas/Productos.xhtml' ? 'page' : 'false'}">
+                        <span class="pi pi-box" aria-hidden="true"></span><span>Productos</span>
+                    </h:link>
+                    <h:link outcome="/paginas/Categorias" styleClass="menu-enlace"
+                            pt:aria-current="#{view.viewId eq '/paginas/Categorias.xhtml' ? 'page' : 'false'}">
+                        <span class="pi pi-tags" aria-hidden="true"></span><span>Categorías</span>
+                    </h:link>
+                    <h:link outcome="/paginas/Inventario" styleClass="menu-enlace"
+                            pt:aria-current="#{view.viewId eq '/paginas/Inventario.xhtml' ? 'page' : 'false'}">
+                        <span class="pi pi-database" aria-hidden="true"></span><span>Inventario</span>
+                    </h:link>
+                    <h:link outcome="/paginas/Clientes" styleClass="menu-enlace"
+                            pt:aria-current="#{view.viewId eq '/paginas/Clientes.xhtml' ? 'page' : 'false'}">
+                        <span class="pi pi-users" aria-hidden="true"></span><span>Clientes</span>
+                    </h:link>
+                    <h:link outcome="/paginas/Proveedores" styleClass="menu-enlace"
+                            pt:aria-current="#{view.viewId eq '/paginas/Proveedores.xhtml' ? 'page' : 'false'}">
+                        <span class="pi pi-truck" aria-hidden="true"></span><span>Proveedores</span>
+                    </h:link>
+                </div>
+                <div class="menu-grupo" role="group" aria-labelledby="menu-3">
+                    <p class="menu-etiqueta" id="menu-3">Gestión</p>
+                    <h:link outcome="/paginas/Usuarios" styleClass="menu-enlace"
+                            pt:aria-current="#{view.viewId eq '/paginas/Usuarios.xhtml' ? 'page' : 'false'}">
+                        <span class="pi pi-user" aria-hidden="true"></span><span>Usuarios</span>
+                    </h:link>
+                    <h:link outcome="/paginas/Historial" styleClass="menu-enlace"
+                            pt:aria-current="#{view.viewId eq '/paginas/Historial.xhtml' ? 'page' : 'false'}">
+                        <span class="pi pi-history" aria-hidden="true"></span><span>Historial</span>
+                    </h:link>
+                </div>
+            </nav>
+        </aside>
+        <main id="contenido-principal" class="contenedor" tabindex="-1">
+            <header class="pagina-encabezado">
+                <div>
+                    <h1><ui:insert name="titulo"/></h1>
+                    <p class="modo"><ui:insert name="modo"/></p>
+                </div>
+                <ui:insert name="accionesPagina"/>
+            </header>
+            <ui:insert name="contenido"/>
+        </main>
+    </div>
+    <div id="operacion-en-curso" class="operacion-en-curso" role="status" aria-live="polite" hidden="hidden">
+        <span class="pi pi-clock" aria-hidden="true"></span> Procesando…
+    </div>
+    <p:ajaxStatus onstart="LibreriaUI.iniciar()" oncomplete="LibreriaUI.terminar()" onerror="LibreriaUI.error()"/>
+    <h:outputScript library="scripts" name="interfaz-v2.js" target="body"/>
+</h:body>
+</html>

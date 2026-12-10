@@ -1,0 +1,36 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:pt="jakarta.faces.passthrough" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="primefaces" template="/WEB-INF/plantillas/general.xhtml">
+    <ui:define name="metadatos">
+        <f:metadata><f:viewParam name="producto" value="#{historialModel.producto}" converter="opcionComercial"/></f:metadata>
+    </ui:define>
+    <ui:define name="titulo">Historial</ui:define>
+    <ui:define name="modo">Consulta las entradas, salidas y ajustes de inventario.</ui:define>
+    <ui:define name="contenido">
+        <h:form id="consulta">
+            <h:panelGroup id="filtros" layout="block" styleClass="filtros">
+                <div class="campo">
+                    <p:outputLabel for="producto" value="Producto"/>
+                    <p:autoComplete id="producto" value="#{historialModel.producto}" completeMethod="#{historialModel.buscarProductos}"
+                                    var="opcion" itemValue="#{opcion}" converter="opcionComercial" forceSelection="true" itemLabel="#{opcion.nombre}" dropdown="true"/>
+                </div>
+                <p:commandButton id="buscar" value="Buscar" icon="pi pi-search" styleClass="boton-secundario" pt:data-boton-buscar="true" action="#{historialModel.buscar}" process="@this filtros" update="tabla mensajes"/>
+                <p:commandButton id="limpiar" value="Limpiar" styleClass="boton-terciario"
+                                 action="#{historialModel.limpiarFiltros}" process="@this" resetValues="true"
+                                 pt:data-limpiar-filtros="true" update="filtros tabla mensajes"/>
+                <p:defaultCommand target="buscar" scope="filtros"/>
+            </h:panelGroup>
+            <p:messages id="mensajes"/>
+            <p:dataTable id="tabla" styleClass="tabla" value="#{historialModel.listado}" var="fila" lazy="true" paginator="true"
+                         rows="20" paginatorAlwaysVisible="true" currentPageReportTemplate="{totalRecords} resultados"
+                         paginatorPosition="bottom" paginatorTemplate="{CurrentPageReport} {PreviousPageLink} {PageLinks} {NextPageLink} {RowsPerPageDropdown}" reflow="true" emptyMessage="No hay movimientos para estos filtros.">
+                <p:ajax event="page" update=":consulta:mensajes"/>
+                <p:column headerText="Fecha"><h:outputText value="#{formatoVista.fecha(fila.creadoEn)}"/></p:column>
+                <p:column headerText="Producto"><h:outputText value="#{fila.producto}"/></p:column>
+                <p:column headerText="Tipo"><h:outputText value="#{fila.tipo eq 'INICIAL' ? 'Inventario inicial' : fila.tipo eq 'COMPRA' ? 'Compra' : fila.tipo eq 'VENTA' ? 'Venta' : fila.tipo eq 'DEVOLUCION_CLIENTE' ? 'Devolución de cliente' : fila.tipo eq 'DEVOLUCION_PROVEEDOR' ? 'Devolución a proveedor' : 'Ajuste'}"/></p:column>
+                <p:column headerText="Cantidad"><h:outputText value="#{fila.cantidad}"/></p:column>
+                <p:column headerText="Usuario"><h:outputText value="#{fila.usuario}"/></p:column>
+                <p:column headerText="Motivo"><h:outputText value="#{fila.motivo}"/></p:column>
+            </p:dataTable>
+        </h:form>
+    </ui:define>
+</ui:composition>

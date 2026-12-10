@@ -1,0 +1,98 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="primefaces" xmlns:pt="jakarta.faces.passthrough"
+                template="/WEB-INF/plantillas/general.xhtml">
+    <ui:define name="metadatos">
+        <f:metadata>
+            <f:viewParam name="venta" value="#{pagoModel.venta}"/>
+            <f:viewAction action="#{pagoModel.inicializar}"/>
+        </f:metadata>
+    </ui:define>
+    <ui:define name="titulo">Pagos</ui:define>
+    <ui:define name="modo">Selecciona una venta para consultar su saldo y registrar un cobro.</ui:define>
+    <ui:define name="head"><h:outputStylesheet library="estilos" name="pagos.css"/></ui:define>
+    <ui:define name="contenido">
+        <h:form id="consulta">
+            <h:panelGroup id="acciones" layout="block" styleClass="filtros filtros-pagos">
+                <div class="campo">
+                    <p:outputLabel for="venta" value="Ventas recientes"/>
+                    <h:selectOneMenu id="venta" value="#{pagoModel.venta}">
+                        <f:selectItem itemLabel="Selecciona una venta" itemValue="" noSelectionOption="true"/>
+                        <f:selectItems value="#{pagoModel.opcionesVenta}" var="venta"
+                                       itemValue="#{venta.id.toString()}" itemLabel="Venta n.º #{venta.numeroInterno} · #{formatoVista.fecha(venta.fecha)}"/>
+                        <p:ajax listener="#{pagoModel.consultar}" process="@this" update="acciones detalle tabla mensajes"/>
+                    </h:selectOneMenu>
+                </div>
+                <h:link outcome="/paginas/Ventas" fragment="historial-operaciones" value="Buscar en Ventas" styleClass="boton-enlace boton-terciario"/>
+                <p:commandButton id="nuevo" value="Registrar pago" icon="pi pi-plus" action="#{pagoModel.nuevo}" process="@this"
+                                 update=":edicion:dialogo" resetValues="true" rendered="#{not empty pagoModel.saldo and pagoModel.saldo.estadoVenta eq 'CONFIRMADA' and pagoModel.saldo.saldo gt 0}"
+                                 oncomplete="PF('pago').show()"/>
+            </h:panelGroup>
+            <p:messages id="mensajes"/>
+            <h:panelGroup id="detalle" layout="block">
+                <h:panelGroup rendered="#{not empty pagoModel.saldo}" layout="block" styleClass="tarjeta resumen-pago">
+                    <div>
+                        <h2>Venta n.º #{pagoModel.ventaConsultada.numeroInterno}</h2>
+                        <span class="estado #{pagoModel.saldo.saldo eq 0 ? 'estado--bien' : 'estado--alerta'}">
+                            #{pagoModel.saldo.estadoVenta ne 'CONFIRMADA' ? 'Sin confirmar' : pagoModel.saldo.saldo eq 0 ? 'Pagada' : 'Saldo por cobrar'}
+                        </span>
+                    </div>
+                    <dl class="saldo-pago">
+                        <div class="saldo-pendiente"><dt>Saldo pendiente</dt><dd>
+                            <h:outputText value="#{pagoModel.saldo.saldo}"><f:convertNumber type="currency" currencySymbol="$" locale="es_SV"/></h:outputText>
+                        </dd></div>
+                        <div><dt>Total de venta</dt><dd>
+                            <h:outputText value="#{pagoModel.saldo.total}"><f:convertNumber type="currency" currencySymbol="$" locale="es_SV"/></h:outputText>
+                        </dd></div>
+                        <div><dt>Ya cobrado</dt><dd>
+                            <h:outputText value="#{pagoModel.saldo.pagado}"><f:convertNumber type="currency" currencySymbol="$" locale="es_SV"/></h:outputText>
+                        </dd></div>
+                    </dl>
+                </h:panelGroup>
+            </h:panelGroup>
+            <p:dataTable id="tabla" styleClass="tabla" value="#{pagoModel.listado}" var="fila" lazy="true" paginator="true" rows="20"
+                         reflow="true" paginatorAlwaysVisible="false"
+                         emptyMessage="#{empty pagoModel.saldo ? 'Selecciona una venta para ver sus cobros.' : 'Esta venta aún no tiene cobros registrados.'}">
+                <p:column headerText="Fecha"><h:outputText value="#{formatoVista.fecha(fila.fecha)}"/></p:column>
+                <p:column headerText="Método"><h:outputText value="#{formatoVista.metodo(fila.metodo)}"/></p:column>
+                <p:column headerText="Importe cobrado" styleClass="importe">
+                    <h:outputText value="#{fila.monto}"><f:convertNumber type="currency" currencySymbol="$" locale="es_SV"/></h:outputText>
+                </p:column>
+                <p:column headerText="Referencia"><h:outputText value="#{empty fila.referencia ? '—' : fila.referencia}"/></p:column>
+            </p:dataTable>
+        </h:form>
+        <h:form id="edicion">
+            <p:dialog id="dialogo" styleClass="dialogo-edicion" focus="metodo" widgetVar="pago" header="Registrar pago" modal="true" responsive="true" draggable="false" onShow="window.LibreriaUI?.vigilarDialogo?.(this)" fitViewport="true" resizable="false">
+                <h:panelGroup id="campos" layout="block" styleClass="campos formulario-vertical">
+                    <p:messages globalOnly="true"/>
+                    <div class="campo">
+                        <p:outputLabel for="metodo" value="Método de pago"><span class="obligatorio" aria-label="obligatorio">*</span></p:outputLabel>
+                        <h:selectOneMenu id="metodo" value="#{pagoModel.metodo}" pt:aria-required="true">
+                            <f:selectItem itemLabel="Selecciona un método" noSelectionOption="true"/>
+                            <f:selectItems value="#{pagoModel.metodos}" var="metodo" itemValue="#{metodo}" itemLabel="#{formatoVista.metodo(metodo.toString())}"/>
+                        </h:selectOneMenu>
+                        <p:message for="metodo"/>
+                    </div>
+                    <div class="campo">
+                        <p:outputLabel for="monto" value="Importe a cobrar ($)"><span class="obligatorio" aria-label="obligatorio">*</span></p:outputLabel>
+                        <p:inputNumber id="monto" value="#{pagoModel.monto}" decimalPlaces="2" decimalSeparator="."
+                                       thousandSeparator="" minValue="0" maxValue="999999999999.99" pt:aria-required="true"/>
+                        <p:message for="monto"/>
+                        <small class="ayuda">Ingresa el importe recibido, incluso si es un abono.</small>
+                    </div>
+                    <div class="campo campo--ancho">
+                        <p:outputLabel for="referencia" value="Referencia (opcional)"/>
+                        <p:inputText id="referencia" value="#{pagoModel.referencia}" maxlength="120"/>
+                        <p:message for="referencia"/>
+                    </div>
+                </h:panelGroup>
+                <f:facet name="footer">
+                    <div class="acciones-formulario">
+                        <p:commandButton value="Cancelar" type="button" styleClass="boton-secundario" onclick="PF('pago').hide()"/>
+                        <p:commandButton value="Guardar" styleClass="boton-guardar-formulario" action="#{pagoModel.registrar}" process="@this campos"
+                                         update="campos" disableOnAjax="true" oncomplete="if (args &amp;&amp; !args.validationFailed) PF('pago').hide()"/>
+                    </div>
+                </f:facet>
+            </p:dialog>
+        </h:form>
+    </ui:define>
+</ui:composition>

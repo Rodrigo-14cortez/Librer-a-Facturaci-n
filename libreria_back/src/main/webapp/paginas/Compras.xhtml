@@ -1,0 +1,34 @@
+<ui:composition xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:p="primefaces" template="/WEB-INF/plantillas/general.xhtml">
+    <ui:define name="titulo">Compras</ui:define>
+    <ui:define name="modo">Registra compras a proveedores y confirma la recepción cuando lleguen los artículos.</ui:define>
+    <ui:define name="head"><h:outputStylesheet library="estilos" name="operaciones.css"/></ui:define>
+    <ui:define name="contenido">
+        <ui:include src="/WEB-INF/plantillas/operacion.xhtml">
+            <ui:param name="modelo" value="#{compraModel}"/>
+            <ui:param name="contacto" value="Proveedor"/>
+            <ui:param name="finalizado" value="RECIBIDA"/>
+            <ui:param name="accion" value="Recibir"/>
+            <ui:param name="nueva" value="Nueva compra"/>
+        </ui:include>
+        <h:form id="edicion">
+            <p:dialog id="dialogo" widgetVar="registro" header="Nueva compra" modal="true" responsive="true"
+                      styleClass="dialogo-edicion dialogo-grande" focus="producto" fitViewport="true" resizable="false"
+                      draggable="false" onShow="window.LibreriaUI?.vigilarDialogo?.(this)">
+                <ui:include src="/WEB-INF/plantillas/editor-operacion.xhtml">
+                    <ui:param name="modelo" value="#{compraModel}"/>
+                    <ui:param name="contacto" value="Proveedor"/>
+                </ui:include>
+                <f:facet name="footer">
+                    <div class="acciones-formulario">
+                        <p:commandButton value="Cancelar" type="button" styleClass="boton-secundario" onclick="PF('registro').hide()"/>
+                        <p:commandButton id="guardar" value="Registrar compra" styleClass="boton-guardar-formulario"
+                                         action="#{compraModel.guardar}" process="@this cabecera"
+                                         update="entrada cabecera errores" disableOnAjax="true"
+                                         oncomplete="if (args &amp;&amp; !args.validationFailed) PF('registro').hide()"/>
+                    </div>
+                </f:facet>
+            </p:dialog>
+        </h:form>
+    </ui:define>
+</ui:composition>

@@ -1,0 +1,115 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html" xmlns:pt="jakarta.faces.passthrough" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="primefaces"
+                template="/WEB-INF/plantillas/general.xhtml">
+    <ui:define name="titulo">Categorías</ui:define>
+    <ui:define name="modo">Organiza los productos para encontrarlos más rápido.</ui:define>
+    <ui:define name="contenido">
+        <h:form id="consulta">
+            <h:panelGroup id="filtros" layout="block" styleClass="filtros">
+                <div class="campo">
+                    <h:outputLabel for="nombre" value="Nombre"/>
+                    <h:inputText id="nombre" pt:aria-required="true" value="#{categoriaModel.nombre}" maxlength="100">
+                        <f:validateLength maximum="100"/>
+                    </h:inputText>
+                    <h:message for="nombre"/>
+                </div>
+                <div class="campo">
+                    <h:outputLabel for="estado" value="Estado"/>
+                    <h:selectOneMenu id="estado" value="#{categoriaModel.estado}">
+                        <f:selectItem itemLabel="Todos" itemValue=""/>
+                        <f:selectItem itemLabel="Activo" itemValue="true"/>
+                        <f:selectItem itemLabel="Inactivo" itemValue="false"/>
+                    </h:selectOneMenu>
+                </div>
+                <p:commandButton id="buscar" value="Buscar" icon="pi pi-search" styleClass="boton-secundario" pt:data-boton-buscar="true" action="#{categoriaModel.buscar}"
+                                 process="@this filtros" update="tabla mensajes detalle"/>
+                <p:commandButton id="limpiar" value="Limpiar" styleClass="boton-terciario"
+                                 action="#{categoriaModel.limpiarFiltros}" process="@this" resetValues="true"
+                                 pt:data-limpiar-filtros="true" update="filtros tabla mensajes detalle"/>
+                <p:defaultCommand target="buscar" scope="filtros"/>
+                <p:commandButton id="nueva" value="Nueva categoría" icon="pi pi-plus"
+                                 rendered="#{categoriaModel.escrituraPermitida}"
+                                 action="#{categoriaModel.nueva}" process="@this"
+                                 update=":edicion:dialogo :consulta:mensajes" resetValues="true"
+                                 oncomplete="if (args &amp;&amp; !args.validationFailed) PF('categoriaDialogo').show()"/>
+            </h:panelGroup>
+            <p:dataTable id="tabla" styleClass="tabla" var="fila" value="#{categoriaModel.listado}" lazy="true"
+                         paginator="true" rows="20" rowsPerPageTemplate="10,20,50"
+                         paginatorAlwaysVisible="true" currentPageReportTemplate="{totalRecords} resultados"
+                         paginatorPosition="bottom" paginatorTemplate="{CurrentPageReport} {PreviousPageLink} {PageLinks} {NextPageLink} {RowsPerPageDropdown}" reflow="true"
+                         emptyMessage="#{categoriaModel.errorConsulta ? 'Listado no disponible.' : 'No hay registros para estos filtros.'}">
+                <p:ajax event="page" update=":consulta:mensajes"/>
+                <p:column headerText="Nombre">
+                    <h:outputText value="#{fila.nombre}"/>
+                </p:column>
+                <p:column headerText="Descripción">
+                    <h:outputText value="#{fila.descripcion}"/>
+                </p:column>
+                <p:column headerText="Estado">
+                    <span class="estado #{fila.activa ? 'estado--bien' : ''}">#{fila.activa ? 'Activo' : 'Inactivo'}</span>
+                </p:column>
+                <p:column headerText="Acciones">
+                    <div class="acciones">
+                        <p:commandButton id="ver" value="Ver" styleClass="boton-terciario" action="#{categoriaModel.seleccionar(fila)}"
+                                         process="@this" update=":consulta:detalle"/>
+                        <p:commandButton id="editar" value="Editar" styleClass="boton-secundario" icon="pi pi-pencil"
+                                         rendered="#{categoriaModel.escrituraPermitida}"
+                                         action="#{categoriaModel.editar(fila.id)}" process="@this"
+                                         update=":edicion:dialogo :consulta:mensajes" resetValues="true"
+                                         oncomplete="if (args &amp;&amp; !args.validationFailed) PF('categoriaDialogo').show()"/>
+                        <p:commandButton id="estadoFila" value="#{fila.activa ? 'Desactivar' : 'Activar'}"
+                                         styleClass="#{fila.activa ? 'boton-peligro' : 'boton-secundario'}"
+                                         rendered="#{categoriaModel.escrituraPermitida}"
+                                         action="#{categoriaModel.cambiarEstado(fila.id, not fila.activa)}"
+                                         process="@this" update=":consulta:mensajes">
+                            <p:confirm header="#{fila.activa ? 'Desactivar categoría' : 'Activar categoría'}"
+                                       message="#{fila.activa ? '¿Desactivar esta categoría?' : '¿Activar esta categoría?'}"/>
+                        </p:commandButton>
+                    </div>
+                </p:column>
+            </p:dataTable>
+            <p:messages id="mensajes" showDetail="false"/>
+            <h:panelGroup id="detalle" layout="block">
+                <h:panelGroup rendered="#{not empty categoriaModel.seleccionado}" layout="block" styleClass="detalle">
+                    <h2><h:outputText value="#{categoriaModel.seleccionado.nombre}"/></h2>
+                    <p>#{empty categoriaModel.seleccionado.descripcion ? 'Sin descripción.' : categoriaModel.seleccionado.descripcion}</p>
+
+                </h:panelGroup>
+            </h:panelGroup>
+            <p:confirmDialog global="true" responsive="true" rendered="#{categoriaModel.escrituraPermitida}">
+                <p:commandButton value="Cancelar" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+                <p:commandButton value="Confirmar" type="button" styleClass="ui-confirmdialog-yes"/>
+            </p:confirmDialog>
+        </h:form>
+        <h:form id="edicion" rendered="#{categoriaModel.escrituraPermitida}">
+            <p:dialog id="dialogo" styleClass="dialogo-edicion" focus="nombre" widgetVar="categoriaDialogo" modal="true" responsive="true"
+                      draggable="false" onShow="window.LibreriaUI?.vigilarDialogo?.(this)" fitViewport="true"
+                      closable="false" resizable="false"
+                      header="#{categoriaModel.editando ? 'Editar categoría' : 'Nueva categoría'}">
+                <h:panelGroup id="campos" layout="block" styleClass="campos formulario-vertical">
+                    <p:messages id="errores" showDetail="false"/>
+                    <div class="campo">
+                        <p:outputLabel for="nombre" value="Nombre"><span class="obligatorio" aria-label="obligatorio">*</span></p:outputLabel>
+                        <p:inputText id="nombre" pt:aria-required="true" value="#{categoriaModel.nombreEdicion}"/>
+                    </div>
+                    <div class="campo">
+                        <p:outputLabel for="descripcion" value="Descripción"/>
+                        <p:inputTextarea id="descripcion" value="#{categoriaModel.descripcionEdicion}" rows="3"/>
+                    </div>
+                </h:panelGroup>
+                <f:facet name="footer">
+                    <div class="acciones-formulario">
+                        <p:commandButton id="cancelar" value="Cancelar" styleClass="ui-button-flat"
+                                         action="#{categoriaModel.cancelar}" process="@this"
+                                         update="campos" resetValues="true"
+                                         oncomplete="PF('categoriaDialogo').hide()"/>
+                        <p:commandButton id="guardar" value="Guardar" styleClass="boton-guardar-formulario" disableOnAjax="true" icon="pi pi-check"
+                                         action="#{categoriaModel.guardar}" process="@this campos" update="campos"
+                                         oncomplete="if (args &amp;&amp; !args.validationFailed) PF('categoriaDialogo').hide()"/>
+                    </div>
+                </f:facet>
+            </p:dialog>
+        </h:form>
+    </ui:define>
+</ui:composition>

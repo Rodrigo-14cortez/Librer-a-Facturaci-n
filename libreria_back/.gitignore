@@ -1,0 +1,14 @@
+target/
+.env
+.liberty-local.env
+*.log
+.DS_Store
+.idea/
+.vscode/
+*.iml
+server.env
+/src/main/liberty/config/server.env.*
+!/src/main/liberty/config/server.env.example
+*.pem
+*.key
+*.p12

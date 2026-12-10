@@ -1,0 +1,87 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core" xmlns:pt="jakarta.faces.passthrough" xmlns:ui="jakarta.faces.facelets" xmlns:p="primefaces">
+    <section id="historial-operaciones" class="historial-operaciones" aria-labelledby="titulo-historial">
+    <h2 id="titulo-historial">Historial de #{modelo.compra ? 'compras' : 'ventas'}</h2>
+    <h:form id="consulta">
+        <h:panelGroup id="filtros" layout="block" styleClass="filtros">
+            <div class="campo">
+                <p:outputLabel for="contactoFiltro" value="#{contacto}"/>
+                <p:autoComplete id="contactoFiltro" value="#{modelo.filtroContacto}" completeMethod="#{modelo.buscarContactos}"
+                                var="opcion" itemValue="#{opcion}" converter="opcionComercial" forceSelection="true" itemLabel="#{opcion.nombre}" dropdown="true"/>
+            </div>
+            <div class="campo">
+                <p:outputLabel for="estado" value="Estado"/>
+                <h:selectOneMenu id="estado" value="#{modelo.estado}">
+                    <f:selectItem itemLabel="Todos" itemValue=""/>
+                    <f:selectItem itemLabel="Borrador" itemValue="BORRADOR"/>
+                    <f:selectItem itemValue="#{finalizado}" itemLabel="#{modelo.compra ? 'Recibida' : 'Confirmada'}"/>
+                    <f:selectItem itemLabel="Anulada" itemValue="ANULADA"/>
+                </h:selectOneMenu>
+            </div>
+            <div class="campo">
+                <p:outputLabel for="desde" value="Desde"/>
+                <p:datePicker id="desde" value="#{modelo.desde}" pattern="dd/MM/yyyy"/>
+            </div>
+            <div class="campo">
+                <p:outputLabel for="hasta" value="Hasta"/>
+                <p:datePicker id="hasta" value="#{modelo.hasta}" pattern="dd/MM/yyyy"/>
+            </div>
+            <p:commandButton id="buscar" value="Buscar" icon="pi pi-search" styleClass="boton-secundario"
+                             action="#{modelo.buscar}" process="@this filtros" update="tabla detalle mensajes"/>
+            <p:commandButton id="limpiar" value="Limpiar" styleClass="boton-terciario" action="#{modelo.limpiarFiltros}"
+                             process="@this" resetValues="true" update="filtros tabla detalle mensajes"/>
+            <p:defaultCommand target="buscar" scope="filtros"/>
+            <p:commandButton id="nuevo" value="#{nueva}" icon="pi pi-plus" rendered="#{modelo.compra}" action="#{modelo.nuevo}" process="@this"
+                             update=":edicion:dialogo" resetValues="true" oncomplete="PF('registro').show()"/>
+        </h:panelGroup>
+        <p:messages id="mensajes"/>
+        <p:dataTable id="tabla" styleClass="tabla" reflow="true" value="#{modelo.listado}" var="fila" lazy="true" paginator="true" rows="20"
+                     paginatorAlwaysVisible="false" emptyMessage="No hay operaciones para estos filtros.">
+            <p:ajax event="page" update=":consulta:mensajes"/>
+            <p:column headerText="Número"><h:outputText value="#{fila.numeroInterno}"/></p:column>
+            <p:column headerText="Fecha"><h:outputText value="#{formatoVista.fecha(fila.fecha)}"/></p:column>
+            <p:column headerText="Estado"><span class="estado #{fila.estado eq finalizado ? 'estado--bien' : fila.estado eq 'BORRADOR' ? 'estado--alerta' : 'estado--error'}">
+                #{fila.estado eq 'BORRADOR' ? 'Borrador' : fila.estado eq 'ANULADA' ? 'Anulada' : modelo.compra ? 'Recibida' : 'Confirmada'}
+            </span></p:column>
+            <p:column headerText="Total" styleClass="importe"><h:outputText value="#{fila.total}"><f:convertNumber type="currency" currencySymbol="$" locale="es_SV"/></h:outputText></p:column>
+            <p:column headerText="Acciones">
+              <div class="acciones">
+                <p:commandButton id="ver" value="Ver detalle" styleClass="boton-terciario" action="#{modelo.ver(fila.id)}" process="@this"
+                                 update=":consulta:detalle :consulta:mensajes"/>
+                <p:commandButton id="confirmar" value="#{accion}" action="#{modelo.procesar(fila.id)}" process="@this"
+                                 rendered="#{fila.estado eq 'BORRADOR'}" update=":consulta:mensajes">
+                    <p:confirm header="#{accion}" message="¿Procesar esta operación y registrar sus movimientos?"/>
+                </p:commandButton>
+                <p:commandButton id="anular" value="Anular borrador" styleClass="boton-peligro" action="#{modelo.cancelarBorrador(fila.id)}"
+                                 process="@this" rendered="#{fila.estado eq 'BORRADOR'}" update=":consulta:mensajes">
+                    <p:confirm header="Anular" message="¿Anular el borrador?"/>
+                </p:commandButton>
+                <h:link outcome="/paginas/Pagos" value="Pagos" styleClass="boton-enlace boton-secundario"
+                        rendered="#{not modelo.compra and fila.estado eq 'CONFIRMADA'}">
+                    <f:param name="venta" value="#{fila.id}"/>
+                </h:link>
+              </div>
+            </p:column>
+        </p:dataTable>
+        <h:panelGroup id="detalle" layout="block">
+            <h:panelGroup rendered="#{not empty modelo.detalle}" layout="block" styleClass="detalle">
+                <h2>Detalle de la operación <h:outputText value="#{modelo.detalle.resumen.numeroInterno}"/></h2>
+                <p><h:outputText value="#{modelo.detalle.contacto}"/></p>
+                <p><h:outputText value="#{modelo.detalle.referencia}"/></p>
+                <p><h:outputText value="#{modelo.detalle.observaciones}"/></p>
+                <p:dataTable styleClass="tabla" reflow="true" value="#{modelo.detalle.lineas}" var="linea" rows="15" paginator="true"
+                             paginatorAlwaysVisible="false">
+                    <p:column headerText="Producto"><h:outputText value="#{linea.producto}"/></p:column>
+                    <p:column headerText="Cantidad"><h:outputText value="#{linea.cantidad}"/></p:column>
+                    <p:column headerText="Precio" styleClass="importe"><h:outputText value="#{linea.precio}"><f:convertNumber type="currency" currencySymbol="$" locale="es_SV" maxFractionDigits="4"/></h:outputText></p:column>
+                    <p:column headerText="Importe" styleClass="importe"><h:outputText value="#{linea.importe}"><f:convertNumber type="currency" currencySymbol="$" locale="es_SV" maxFractionDigits="2"/></h:outputText></p:column>
+                </p:dataTable>
+            </h:panelGroup>
+        </h:panelGroup>
+        <p:confirmDialog global="true" responsive="true">
+            <p:commandButton value="Cancelar" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+            <p:commandButton value="Confirmar" type="button" styleClass="ui-confirmdialog-yes"/>
+        </p:confirmDialog>
+    </h:form>
+    </section>
+</ui:composition>

@@ -1,0 +1,27 @@
+<?xml version="1.0" ?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence" version="3.2">
+  <persistence-unit name="libreriaPU" transaction-type="JTA">
+    <jta-data-source>jdbc/libreriaDS</jta-data-source>
+    <class>sv.edu.ues.libreria.entity.Categoria</class>
+    <class>sv.edu.ues.libreria.entity.Producto</class>
+    <class>sv.edu.ues.libreria.entity.Usuario</class>
+    <class>sv.edu.ues.libreria.entity.Cliente</class>
+    <class>sv.edu.ues.libreria.entity.Proveedor</class>
+    <class>sv.edu.ues.libreria.entity.Venta</class>
+    <class>sv.edu.ues.libreria.entity.VentaDetalle</class>
+    <class>sv.edu.ues.libreria.entity.Pago</class>
+    <class>sv.edu.ues.libreria.entity.Compra</class>
+    <class>sv.edu.ues.libreria.entity.CompraDetalle</class>
+    <class>sv.edu.ues.libreria.entity.MovimientoInventario</class>
+    <exclude-unlisted-classes>true</exclude-unlisted-classes>
+    <properties>
+      <property name="jakarta.persistence.schema-generation.database.action" value="none"/>
+      <property name="jakarta.persistence.schema-generation.scripts.action" value="none"/>
+      <property name="eclipselink.ddl-generation" value="none"/>
+      <property name="eclipselink.logging.parameters" value="false"/>
+      <!-- Los servicios existentes cambian atributos de entidades con acceso por campo. -->
+      <property name="eclipselink.weaving.changetracking" value="false"/>
+      <property name="eclipselink.cache.shared.default" value="false"/>
+    </properties>
+  </persistence-unit>
+</persistence>
