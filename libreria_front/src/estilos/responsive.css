@@ -1,0 +1,45 @@
+/* Los puntos de quiebre se agrupan aquí. Las consultas de medios no aceptan var(). */
+@media (min-width: 64rem) and (min-height: 42rem) {
+    .resumen { position: sticky; top: var(--esp-4); }
+}
+
+@media (max-width: 63.99rem) {
+    .barra-contenido { flex-wrap: wrap; }
+    .navegacion { order: 1; flex-basis: 100%; }
+    .caja { grid-template-columns: minmax(0, 1fr) minmax(15rem, 34%); }
+    .linea-carrito { grid-template: 'producto producto quitar' 'cantidad importe importe' 'error error error' / minmax(5.25rem, 1fr) 1fr auto; }
+}
+
+@media (max-width: 45.99rem) {
+    .caja, .gestion { grid-template-columns: minmax(0, 1fr); }
+    .contenedor:has(.salto-resumen:not([hidden])) { padding-bottom: 7.5rem; }
+    .salto-resumen {
+        display: flex;
+        position: fixed;
+        z-index: 2;
+        inset: auto 0 0;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--esp-2);
+        flex-wrap: wrap;
+        padding: var(--esp-2) var(--esp-4) calc(var(--esp-2) + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--borde);
+        background: var(--superficie);
+        box-shadow: var(--sombra);
+    }
+    .salto-resumen span { display: grid; color: var(--secundario); font-size: .875rem; }
+    .salto-resumen strong { font-size: 1.2rem; color: var(--texto); }
+    .salto-resumen a { display: flex; align-items: center; min-height: var(--control); }
+    html { scroll-padding-bottom: 6rem; }
+}
+
+@media (max-width: 30rem) {
+    .barra-contenido, .contenedor { width: calc(100% - 2 * var(--esp-4)); }
+    .barra-contenido { gap: var(--esp-2); }
+    .navegacion { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .navegacion a { justify-items: center; padding-inline: var(--esp-2); }
+    .navegacion a:last-child { grid-column: span 2; }
+    .panel { padding: var(--esp-3); }
+    .busqueda { grid-template-columns: minmax(0, 1fr); }
+    th, td { padding-inline: var(--esp-1); }
+}

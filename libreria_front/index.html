@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="es-SV">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#173B30">
+    <title>Caja · Librería</title>
+</head>
+<body>
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <header class="barra">
+        <div class="barra-contenido">
+            <div class="marca"><span class="marca-icono" aria-hidden="true">L</span> Librería</div>
+            <nav class="navegacion" aria-label="Secciones">
+                <a href="#caja" aria-current="page">Caja</a>
+                <a href="#ventas">Ventas</a>
+                <a href="#inventario">Inventario</a>
+                <a href="#gestion">Gestión</a>
+                <a href="#comprobantes">Comprobantes</a>
+            </nav>
+            <div class="estado-sistema">
+                <span id="conexion" class="conexion" role="status">Comprobando conexión</span>
+            </div>
+        </div>
+    </header>
+    <main id="contenido" class="contenedor" tabindex="-1">
+      <section id="panel-caja" aria-labelledby="caja-titulo">
+        <header class="encabezado">
+            <h1 id="caja-titulo" tabindex="-1">Caja</h1>
+        </header>
+        <section id="resultado" class="panel resultado" aria-labelledby="resultado-titulo" hidden>
+            <div>
+                <h2 id="resultado-titulo" tabindex="-1">Venta registrada correctamente</h2>
+                <p id="resultado-resumen"></p>
+                <p id="resultado-pago" role="status"></p>
+                <div id="acciones-cobro" class="acciones" hidden>
+                    <button id="registrar-cobro" type="button">Registrar pago</button>
+                    <button id="omitir-cobro" class="secundario" type="button">Registrar después</button>
+                </div>
+            </div>
+            <button id="ver-detalle" class="secundario" type="button" aria-expanded="false" aria-controls="detalle">Ver detalle</button>
+            <div id="detalle" class="detalle" hidden></div>
+        </section>
+        <div class="caja">
+            <div class="venta">
+                <section class="panel catalogo" aria-labelledby="catalogo-titulo">
+                    <div class="panel-encabezado">
+                        <h2 id="catalogo-titulo">Buscar productos</h2>
+                    </div>
+                    <form id="buscar-productos" role="search" aria-label="Buscar productos">
+                        <fieldset id="campos-producto" class="busqueda">
+                            <label class="sr" for="producto">Nombre, código interno o código de barras</label>
+                            <input id="producto" type="search" placeholder="Nombre o código"
+                                   aria-describedby="producto-ayuda" autocomplete="off" maxlength="180" autofocus>
+                            <button type="submit" class="secundario">Buscar</button>
+                        </fieldset>
+                    </form>
+                    <p id="producto-ayuda" class="ayuda">Escanea el código de barras o escribe el código interno y presiona Enter. Si buscas por nombre, elige Agregar en el producto.</p>
+                    <p id="producto-estado" class="estado-listado" role="status"></p>
+                    <p id="producto-agregado" class="estado-listado agregado" role="status"></p>
+                    <div id="productos" class="productos"></div>
+                </section>
+                <section class="panel carrito" aria-labelledby="carrito-titulo">
+                    <div class="panel-encabezado">
+                        <h2 id="carrito-titulo">Artículos de la venta</h2>
+                        <span id="cantidad-articulos" class="contador" aria-live="polite">0 productos</span>
+                    </div>
+                    <div id="carrito-vacio" class="vacio">
+                        <strong>Aún no hay artículos en la venta.</strong>
+                        <p>Busca un producto y agrégalo para comenzar.</p>
+                    </div>
+                    <ul id="lineas" class="lineas-carrito" aria-label="Artículos de la venta" hidden></ul>
+                    <p id="carrito-mensaje" class="sr" role="status"></p>
+                </section>
+            </div>
+            <aside id="resumen-venta" class="panel resumen" aria-labelledby="resumen-titulo" tabindex="-1">
+                <h2 id="resumen-titulo">Resumen de venta</h2>
+                <form id="confirmacion">
+                    <dl class="totales">
+                        <div class="total"><dt id="etiqueta-total">Total estimado</dt><dd id="total" aria-live="polite">$0.00</dd></div>
+                    </dl>
+                    <p class="ayuda">El servidor verifica los precios y las existencias al confirmar.</p>
+                    <fieldset id="opciones-venta">
+                        <legend class="sr">Datos para confirmar la venta</legend>
+                        <div class="campo">
+                            <label for="responsable">Responsable <span aria-hidden="true">*</span></label>
+                            <select id="responsable" aria-describedby="responsable-estado" required><option value="">Cargando responsables…</option></select>
+                            <p id="responsable-estado" class="ayuda" role="status"></p>
+                        </div>
+                        <div class="campo">
+                            <label for="cliente">Cliente <small>Opcional</small></label>
+                            <div id="cliente-elegido" class="cliente-elegido" hidden>
+                                <span id="cliente-nombre"></span>
+                                <button id="cliente-quitar" type="button" class="enlace" aria-label="Quitar cliente">Quitar</button>
+                            </div>
+                            <input id="cliente" type="search" placeholder="Buscar por nombre" autocomplete="off" maxlength="200">
+                            <p id="cliente-estado" class="estado-listado" role="status"></p>
+                            <div id="clientes" class="clientes"></div>
+                        </div>
+                        <div class="campo">
+                            <label for="metodo">Forma de pago <span aria-hidden="true">*</span></label>
+                            <select id="metodo" required>
+                                <option value="">Elige una opción</option>
+                                <option value="EFECTIVO">Efectivo</option>
+                                <option value="TARJETA">Tarjeta</option>
+                                <option value="TRANSFERENCIA">Transferencia</option>
+                                <option value="OTRO">Otro</option>
+                                <option value="DESPUES">Registrar después</option>
+                            </select>
+                        </div>
+                    </fieldset>
+                    <p id="venta-error" class="error" role="alert" hidden></p>
+                    <button id="confirmar" class="confirmar" type="submit" disabled>Confirmar venta</button>
+                </form>
+            </aside>
+        </div>
+        <div id="salto-resumen" class="salto-resumen" hidden>
+            <span>Total estimado <strong id="total-compacto"></strong></span>
+            <a href="#resumen-venta" id="ir-resumen">Ir al resumen</a>
+        </div>
+      </section>
+      <section id="panel-ventas" aria-labelledby="ventas-titulo" hidden>
+        <header class="encabezado">
+            <h1 id="ventas-titulo" tabindex="-1">Ventas</h1>
+            <p>Consulta ventas anteriores, sus artículos y el saldo de cada venta.</p>
+        </header>
+        <div class="panel historial">
+            <form id="filtro-ventas" class="filtro-listado" aria-label="Filtrar ventas">
+                <div class="campo">
+                    <label for="estado-ventas">Estado</label>
+                    <select id="estado-ventas" name="estado">
+                        <option value="">Todos los estados</option>
+                        <option value="CONFIRMADA">Confirmadas</option>
+                        <option value="BORRADOR">Borradores</option>
+                        <option value="ANULADA">Anuladas</option>
+                    </select>
+                </div>
+                <button type="submit" class="secundario">Consultar</button>
+            </form>
+            <p id="estado-ventas-listado" class="estado-listado" role="status" tabindex="-1"></p>
+            <div id="tabla-ventas" class="marco-tabla" role="region" aria-label="Resultados de ventas" tabindex="0" hidden>
+                <table>
+                    <caption class="sr">Ventas registradas</caption>
+                    <thead><tr><th scope="col">Venta</th><th scope="col">Fecha</th><th scope="col">Estado</th><th scope="col" class="importe">Total</th><th scope="col"><span class="sr">Acciones</span></th></tr></thead>
+                    <tbody id="ventas-listado"></tbody>
+                </table>
+            </div>
+            <div id="paginas-ventas" class="acciones" hidden>
+                <button id="ventas-anterior" type="button" class="secundario">Anterior</button>
+                <button id="ventas-siguiente" type="button" class="secundario">Siguiente</button>
+            </div>
+        </div>
+        <section id="detalle-historial" class="panel historial" aria-labelledby="detalle-historial-titulo" hidden>
+            <div class="panel-encabezado">
+                <h2 id="detalle-historial-titulo" tabindex="-1">Detalle de la venta</h2>
+                <button id="cerrar-detalle-historial" class="secundario" type="button">Cerrar detalle</button>
+            </div>
+            <div id="detalle-historial-articulos" class="marco-tabla" aria-live="polite"></div>
+            <div id="detalle-historial-pagos" aria-live="polite"></div>
+        </section>
+      </section>
+      <section id="panel-inventario" aria-labelledby="inventario-titulo" hidden>
+        <header class="encabezado">
+            <h1 id="inventario-titulo" tabindex="-1">Inventario</h1>
+        </header>
+        <div class="panel historial">
+            <form id="filtro-inventario" class="filtro-listado" role="search" aria-label="Buscar en inventario">
+                <div class="campo">
+                    <label for="inventario-nombre">Nombre del producto</label>
+                    <input id="inventario-nombre" name="nombre" type="search" maxlength="180" autocomplete="off">
+                </div>
+                <button type="submit" class="secundario">Buscar</button>
+            </form>
+            <p id="estado-inventario-listado" class="estado-listado" role="status" tabindex="-1"></p>
+            <div id="tabla-inventario" class="marco-tabla" role="region" aria-label="Resultados de inventario" tabindex="0" hidden>
+                <table>
+                    <caption class="sr">Existencias de productos</caption>
+                    <thead><tr><th scope="col">Producto</th><th scope="col" class="importe">Existencia</th><th scope="col"><span class="sr">Acciones</span></th></tr></thead>
+                    <tbody id="inventario-listado"></tbody>
+                </table>
+            </div>
+            <div id="paginas-inventario" class="acciones" hidden>
+                <button id="inventario-anterior" type="button" class="secundario">Anterior</button>
+                <button id="inventario-siguiente" type="button" class="secundario">Siguiente</button>
+            </div>
+        </div>
+      </section>
+      <section id="panel-gestion" aria-labelledby="gestion-titulo" hidden>
+        <header class="encabezado">
+            <h1 id="gestion-titulo" tabindex="-1">Gestión</h1>
+            <p>Abre la pantalla administrativa de la operación que necesitas.</p>
+        </header>
+        <div class="gestion">
+            <section class="panel">
+                <h2>Catálogos</h2>
+                <ul>
+                    <li><a href="/paginas/Productos.xhtml" data-administracion>Productos</a></li>
+                    <li><a href="/paginas/Categorias.xhtml" data-administracion>Categorías</a></li>
+                    <li><a href="/paginas/Clientes.xhtml" data-administracion>Clientes</a></li>
+                    <li><a href="/paginas/Proveedores.xhtml" data-administracion>Proveedores</a></li>
+                </ul>
+            </section>
+            <section class="panel">
+                <h2>Operaciones</h2>
+                <ul>
+                    <li><a href="/paginas/Inventario.xhtml" data-administracion>Gestionar inventario</a></li>
+                    <li><a href="/paginas/Historial.xhtml" id="administracion-historial" data-administracion>Historial de movimientos</a></li>
+                    <li><a href="/paginas/Compras.xhtml" data-administracion>Compras</a></li>
+                    <li><a href="/paginas/Pagos.xhtml" data-administracion>Pagos</a></li>
+                    <li><a href="/paginas/Usuarios.xhtml" id="administracion-usuarios" data-administracion>Usuarios</a></li>
+                </ul>
+            </section>
+        </div>
+      </section>
+      <section id="panel-comprobantes" aria-labelledby="comprobantes-titulo" hidden>
+        <header class="encabezado">
+            <h1 id="comprobantes-titulo" tabindex="-1">Comprobantes</h1>
+        </header>
+        <div class="panel historial">
+            <h2>Facturación electrónica pendiente de habilitar</h2>
+            <p>La facturación partirá de una venta confirmada. Para preparar el comprobante harán falta los datos fiscales de la librería y, según el documento, los del cliente.</p>
+            <a href="#ventas">Consultar ventas</a>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>

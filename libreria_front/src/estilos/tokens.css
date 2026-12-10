@@ -1,0 +1,31 @@
+:root {
+    color-scheme: light;
+    --fondo: #f7f9f7;
+    --superficie: #fff;
+    --suave: #eaf4ee;
+    --texto: #1e2924;
+    --secundario: #58675f;
+    --borde: #d9e4dc;
+    --borde-control: #72877b;
+    --oscuro: #173b30;
+    --verde: #28664f;
+    --verde-hover: #1c503a;
+    --foco: #256f4e;
+    --exito: #186044;
+    --error: #962d2b;
+    --error-fondo: #fceeed;
+    --tipografia: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --radio: .625rem;
+    --radio-panel: 1rem;
+    --control: 2.875rem;
+    --esp-1: .25rem;
+    --esp-2: .5rem;
+    --esp-3: .75rem;
+    --esp-4: 1rem;
+    --esp-5: 1.25rem;
+    --esp-6: 1.5rem;
+    --esp-8: 2rem;
+    --sobre-oscuro: #e0eee5;
+    --activo-en-barra: #ffffff24;
+    --sombra: 0 1px 2px #173b3012, 0 10px 28px #173b3009;
+}
