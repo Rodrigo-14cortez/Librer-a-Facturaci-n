@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfEnvironmentVariable(named = "LIBRERIA_IT_CONSULTA", matches = "true")
 class LibertyConsultaIT {
-    private static final URI LIBERTY = URI.create("http://127.0.0.1:9080/");
+    private static final URI LIBERTY = HttpPruebas.origen();
     private static final Pattern VIEW_STATE = Pattern.compile("name=\"jakarta.faces.ViewState\"[^>]*value=\"([^\"]+)\"");
     private final HttpClient cliente = HttpClient.newBuilder()
         .version(HttpClient.Version.HTTP_1_1)

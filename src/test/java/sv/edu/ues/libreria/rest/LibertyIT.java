@@ -48,7 +48,7 @@ class LibertyIT {
 
         client = HttpClient.newBuilder().cookieHandler(new CookieManager())
             .connectTimeout(Duration.ofSeconds(5)).build();
-        http = URI.create("http://localhost:9080");
+        http = HttpPruebas.origen();
     }
 
     @Test

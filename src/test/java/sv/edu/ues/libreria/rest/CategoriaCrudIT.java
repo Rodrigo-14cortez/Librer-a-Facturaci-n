@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfEnvironmentVariable(named = "LIBRERIA_IT_CATEGORIAS", matches = "true")
 class CategoriaCrudIT {
-    private static final String ORIGEN = "http://127.0.0.1:9080";
+    private static final String ORIGEN = HttpPruebas.origen().toString();
     private static final String PAGINA = "/paginas/Categorias.xhtml";
     private static final String API = "/api/categorias";
     private static final Pattern ESTADO_HTML = Pattern.compile("name=\"jakarta.faces.ViewState\"[^>]*value=\"([^\"]+)\"");

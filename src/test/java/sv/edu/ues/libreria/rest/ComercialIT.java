@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfEnvironmentVariable(named = "LIBRERIA_IT_MODO", matches = "escritura")
 class ComercialIT {
-    private static final URI HTTP = URI.create("http://127.0.0.1:9080");
+    private static final URI HTTP = HttpPruebas.origen();
     private static HttpClient cliente;
 
     @BeforeAll
@@ -105,6 +105,9 @@ class ComercialIT {
         String detalle = get("/api/ventas/" + venta);
         assertTrue(detalle.contains("3.125") && detalle.contains("9.38"), detalle);
         assertTrue(get("/api/ventas?estado=CONFIRMADA").contains(venta));
+        assertTrue(get("/api/ventas?desde=2000-01-01T00:00:00-06:00&hasta=2099-01-01T00:00:00-06:00").contains(venta));
+        assertFalse(get("/api/ventas?hasta=2000-01-01T00:00:00-06:00").contains(venta));
+        assertTrue(enviar(404, "GET", "/api/ventas/" + UUID.randomUUID(), null).contains("Operación no encontrada"));
 
         String pagos = "/api/ventas/" + venta + "/pagos";
         String pago = "{\"clave\":\"" + UUID.randomUUID() + "\",\"metodo\":\"EFECTIVO\",\"monto\":3.25}";
@@ -147,6 +150,21 @@ class ComercialIT {
         assertEquals(List.of(201, 409), List.of(primero.get(30, TimeUnit.SECONDS).statusCode(),
             segundo.get(30, TimeUnit.SECONDS).statusCode()).stream().sorted().toList());
         assertStock(conStock, "1");
+    }
+
+    @Test
+    void confirmarUnBorradorDescuentaUnaSolaVez() throws Exception {
+        String producto = crear("/api/productos", producto("IT Borrador " + UUID.randomUUID(), null));
+        crear("/api/inventario/movimientos", """
+            {"clave":"%s","productoId":"%s","tipo":"ENTRADA","cantidad":8,"motivo":"Prueba de borrador"}
+            """.formatted(UUID.randomUUID(), producto));
+        String venta = crear("/api/ventas", venta(responsable(), producto, 2, false));
+        assertStock(producto, "8");
+        String confirmar = "/api/ventas/" + venta + "/confirmar";
+        enviar(200, "PATCH", confirmar, null);
+        enviar(200, "PATCH", confirmar, null);
+        assertStock(producto, "6");
+        assertTrue(get("/api/ventas/" + venta).contains("CONFIRMADA"));
     }
 
     @Test
