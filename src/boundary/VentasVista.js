@@ -1,66 +1,30 @@
-import { porId, elemento } from './dom.js';
+import { referencias, elemento } from './dom.js';
 import { contenidoDetalleVenta } from './detalleVenta.js';
 import { formatearDinero } from '../entity/Carrito.js';
+import ListadoVista from './ListadoVista.js';
 
-const tamano = 15;
 const estados = { CONFIRMADA: 'Confirmada', BORRADOR: 'Borrador', ANULADA: 'Anulada' };
 const fechaHora = new Intl.DateTimeFormat('es-SV', { dateStyle: 'short', timeStyle: 'short' });
 
 export default class VentasVista {
-    pagina = 0;
-    estado = '';
-
     constructor(api) {
+        this.dom = referencias(
+            'cerrar-detalle-historial', 'detalle-historial-articulos', 'detalle-historial-pagos',
+            'detalle-historial', 'detalle-historial-titulo'
+        );
         this.api = api;
-        porId('filtro-ventas').addEventListener('submit', evento => {
-            evento.preventDefault();
-            this.estado = porId('estado-ventas').value;
-            this.cargar();
+        this.listado = new ListadoVista({
+            id: 'ventas', nombre: 'ventas',
+            consultar: filtros => api.listarVentas(filtros),
+            fila: venta => this.fila(venta),
+            sinRegistros: ({ estado }) => estado ? 'No hay ventas con ese estado.' : 'Todavía no hay ventas registradas.',
+            antesDeConsultar: () => this.cerrarDetalle()
         });
-        porId('ventas-anterior').addEventListener('click', () => this.cargar(this.pagina - 1));
-        porId('ventas-siguiente').addEventListener('click', () => this.cargar(this.pagina + 1));
-        porId('cerrar-detalle-historial').addEventListener('click', () => this.cerrarDetalle(true));
+        this.dom.cerrarDetalleHistorial.addEventListener('click', () => this.cerrarDetalle(true));
     }
 
-    async cargar(pagina = 0) {
-        this.consulta?.abort();
-        this.cerrarDetalle();
-        const consulta = new AbortController();
-        this.consulta = consulta;
-        const aviso = porId('estado-historial');
-        const tabla = porId('tabla-ventas');
-        const paginas = porId('paginas-ventas');
-        const enfocarAviso = paginas.contains(document.activeElement);
-        if (enfocarAviso) {
-            aviso.setAttribute('tabindex', '-1');
-            aviso.focus();
-        }
-        tabla.hidden = true;
-        paginas.hidden = true;
-        aviso.classList.remove('error');
-        aviso.textContent = 'Consultando ventas…';
-        try {
-            const datos = await this.api.listarVentas({ estado: this.estado, pagina, tamano, signal: consulta.signal });
-            if (consulta.signal.aborted) return;
-            if (!datos.elementos.length && datos.total > 0 && pagina > 0) return this.cargar();
-            this.pagina = datos.pagina;
-            porId('ventas-listado').replaceChildren(...datos.elementos.map(venta => this.fila(venta)));
-            if (!datos.elementos.length) {
-                aviso.textContent = this.estado ? 'No hay ventas con ese estado.' : 'Todavía no hay ventas registradas.';
-                return;
-            }
-            const desde = datos.pagina * datos.tamano + 1;
-            const hasta = desde + datos.elementos.length - 1;
-            aviso.textContent = `${desde}–${hasta} de ${datos.total} ventas`;
-            tabla.hidden = false;
-            paginas.hidden = datos.total <= datos.tamano;
-            porId('ventas-anterior').disabled = datos.pagina === 0;
-            porId('ventas-siguiente').disabled = hasta >= datos.total;
-        } catch (error) {
-            if (consulta.signal.aborted) return;
-            aviso.classList.add('error');
-            aviso.textContent = 'No se pudieron consultar las ventas. ' + error.message;
-        }
+    cargar() {
+        return this.listado.cargar();
     }
 
     fila(venta) {
@@ -88,10 +52,10 @@ export default class VentasVista {
         const consulta = new AbortController();
         this.consultaDetalle = consulta;
         this.botonDetalle = boton;
-        const articulos = porId('detalle-historial-articulos');
-        const pagos = porId('detalle-historial-pagos');
-        porId('detalle-historial').hidden = false;
-        const titulo = porId('detalle-historial-titulo');
+        const articulos = this.dom.detalleHistorialArticulos;
+        const pagos = this.dom.detalleHistorialPagos;
+        this.dom.detalleHistorial.hidden = false;
+        const titulo = this.dom.detalleHistorialTitulo;
         titulo.textContent = `Venta n.º ${venta.numeroInterno}`;
         articulos.textContent = 'Consultando artículos…';
         pagos.textContent = 'Consultando pagos…';
@@ -127,7 +91,7 @@ export default class VentasVista {
 
     cerrarDetalle(devolverFoco = false) {
         this.consultaDetalle?.abort();
-        porId('detalle-historial').hidden = true;
+        this.dom.detalleHistorial.hidden = true;
         if (devolverFoco) this.botonDetalle?.focus();
     }
 }

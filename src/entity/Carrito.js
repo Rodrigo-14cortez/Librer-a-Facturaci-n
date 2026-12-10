@@ -34,12 +34,30 @@ export default class Carrito {
 
     agregar(producto) {
         const anterior = this.lineas.get(producto.id);
+        if (anterior?.invalida) throw new DefaultError('Corrige primero la cantidad de ' + producto.nombre + '.');
         if (!anterior && this.lineas.size >= 100) {
             throw new DefaultError('Agrega hasta 100 productos distintos por venta.');
         }
         const cantidad = (anterior?.cantidad ?? 0n) + 1000n;
         if (cantidad > maximo) throw new DefaultError('La cantidad supera el máximo permitido.');
-        this.lineas.set(producto.id, { producto, cantidad });
+        const linea = anterior ?? { producto };
+        linea.cantidad = cantidad;
+        linea.textoCantidad = String(Number(cantidad) / 1000);
+        this.lineas.set(producto.id, linea);
+        return linea;
+    }
+
+    cambiarCantidad(id, texto) {
+        const linea = this.lineas.get(id);
+        const cantidad = cantidadMilesimas(texto);
+        linea.textoCantidad = texto;
+        linea.invalida = cantidad === null;
+        if (cantidad !== null) linea.cantidad = cantidad;
+        return linea;
+    }
+
+    get invalido() {
+        return [...this.lineas.values()].some(linea => linea.invalida);
     }
 
     get total() {

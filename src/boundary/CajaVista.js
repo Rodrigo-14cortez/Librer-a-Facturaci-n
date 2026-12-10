@@ -1,20 +1,42 @@
-import { porId, elemento } from './dom.js';
+import { referencias, elemento } from './dom.js';
 import Busqueda from './Busqueda.js';
+import CarritoVista from './CarritoVista.js';
 import { contenidoDetalleVenta } from './detalleVenta.js';
-import Carrito, { cantidadMilesimas, formatearDinero, formatearPrecioUnitario, importeLinea } from '../entity/Carrito.js';
+import { formatearDinero, formatearPrecioUnitario } from '../entity/Carrito.js';
 
 export default class CajaVista {
-    carrito = new Carrito();
-    cliente = null;
     procesando = false;
     ultimoResultado = null;
 
     constructor(api, control) {
+        this.dom = referencias(
+            'carrito-mensaje', 'producto', 'productos', 'producto-estado', 'producto-agregado', 'responsable',
+            'ir-resumen', 'resumen-venta', 'cliente', 'clientes', 'cliente-estado', 'buscar-productos',
+            'cliente-quitar', 'confirmacion', 'ver-detalle', 'registrar-cobro', 'omitir-cobro',
+            'responsable-estado', 'administracion-usuarios', 'cliente-elegido', 'cliente-nombre', 'total', 'total-compacto',
+            'salto-resumen', 'etiqueta-total', 'opciones-venta', 'campos-producto', 'confirmar', 'metodo',
+            'resultado', 'venta-error', 'resultado-titulo', 'detalle', 'resultado-resumen', 'acciones-cobro',
+            'resultado-pago'
+        );
         this.api = api;
         this.control = control;
+        this.carrito = control.carrito;
+        this.carritoVista = new CarritoVista({
+            cambiarCantidad: (id, texto) => {
+                this.carritoVista.mostrar(this.carrito.cambiarCantidad(id, texto));
+                this.actualizarResumen();
+            },
+            quitarProducto: (id, nombre) => {
+                this.carrito.lineas.delete(id);
+                this.dom.carritoMensaje.textContent = nombre + ' retirado.';
+                const destino = this.carritoVista.retirar(id) ?? this.dom.producto;
+                this.actualizarResumen();
+                destino.focus();
+            }
+        });
         this.busquedaProductos = new Busqueda({
-            campo: porId('producto'), resultados: porId('productos'), estado: porId('producto-estado'),
-            consultar: (texto, signal) => api.buscarProductos(texto, signal),
+            campo: this.dom.producto, resultados: this.dom.productos, estado: this.dom.productoEstado,
+            consultar: (texto, signal, exacta) => api.buscarProductos(texto, signal, { soloNombre: !exacta }),
             mostrar: producto => {
                 const nombre = elemento('span', { texto: producto.nombre });
                 const datos = [producto.codigoBarras, producto.sku].filter(Boolean).join(' · ');
@@ -30,37 +52,41 @@ export default class CajaVista {
             vacio: 'No encontramos productos con esa búsqueda.',
             exacto: (filas, texto) => filas.find(p => p.codigoBarras === texto) ?? filas.find(p => p.sku === texto)
         });
-        porId('producto').addEventListener('input', () => { porId('producto-agregado').textContent = ''; });
-        porId('responsable').addEventListener('change', () => this.actualizarResumen());
+        this.dom.producto.addEventListener('input', () => { this.dom.productoAgregado.textContent = ''; });
+        this.dom.responsable.addEventListener('change', () => this.actualizarResumen());
+        this.dom.irResumen.addEventListener('click', evento => {
+            evento.preventDefault();
+            this.dom.resumenVenta.focus();
+        });
         this.busquedaClientes = new Busqueda({
-            campo: porId('cliente'), resultados: porId('clientes'), estado: porId('cliente-estado'),
+            campo: this.dom.cliente, resultados: this.dom.clientes, estado: this.dom.clienteEstado,
             consultar: (texto, signal) => api.buscarClientes(texto, signal),
             mostrar: cliente => [elemento('span', { texto: cliente.nombre })],
             seleccionar: cliente => this.elegirCliente(cliente),
             vacio: 'No encontramos clientes con ese nombre.'
         });
 
-        porId('buscar-productos').addEventListener('submit', evento => {
+        this.dom.buscarProductos.addEventListener('submit', evento => {
             evento.preventDefault();
             this.busquedaProductos.buscar({ activar: true, enfocar: true });
         });
-        porId('cliente').addEventListener('keydown', evento => {
+        this.dom.cliente.addEventListener('keydown', evento => {
             if (evento.key === 'Enter') {
                 evento.preventDefault();
                 this.busquedaClientes.buscar({ enfocar: true });
             }
         });
-        porId('cliente-quitar').addEventListener('click', () => {
+        this.dom.clienteQuitar.addEventListener('click', () => {
             this.elegirCliente(null);
-            porId('cliente').focus();
+            this.dom.cliente.focus();
         });
-        porId('confirmacion').addEventListener('submit', evento => {
+        this.dom.confirmacion.addEventListener('submit', evento => {
             evento.preventDefault();
             this.confirmar();
         });
-        porId('ver-detalle').addEventListener('click', () => this.detalle());
-        porId('registrar-cobro').addEventListener('click', () => this.confirmar({ aceptarImporte: true }));
-        porId('omitir-cobro').addEventListener('click', () => this.confirmar({ omitirPago: true }));
+        this.dom.verDetalle.addEventListener('click', () => this.detalle());
+        this.dom.registrarCobro.addEventListener('click', () => this.confirmar({ aceptarImporte: true }));
+        this.dom.omitirCobro.addEventListener('click', () => this.confirmar({ omitirPago: true }));
         if (control.pendiente) {
             if (control.pendiente.resumen) {
                 this.mostrarResultado({ resumen: control.pendiente.resumen, recuperada: true });
@@ -68,23 +94,18 @@ export default class CajaVista {
                 this.mostrarError('Hay una venta pendiente de verificar en esta pestaña.');
             }
         }
-        this.renderizarCarrito();
-        this.comprobarConexion();
+        this.actualizarResumen();
         this.cargarResponsables();
     }
 
-    async comprobarConexion() {
-        try {
-            const conectado = await this.api.conexion();
-            porId('conexion').textContent = conectado ? 'Conectada a la librería' : 'Base de datos no disponible';
-        } catch {
-            porId('conexion').textContent = 'Sin conexión con la librería';
-        }
+    pausarBusquedas() {
+        this.busquedaProductos.cancelar();
+        this.busquedaClientes.cancelar();
     }
 
     async cargarResponsables() {
-        const select = porId('responsable');
-        const estado = porId('responsable-estado');
+        const select = this.dom.responsable;
+        const estado = this.dom.responsableEstado;
         try {
             const usuarios = await this.api.responsables();
             select.replaceChildren(elemento('option', { texto: 'Selecciona un responsable', value: '' }));
@@ -93,7 +114,7 @@ export default class CajaVista {
             if (!usuarios.length) {
                 select.options[0].textContent = 'Sin responsables disponibles';
                 estado.textContent = 'Primero registra un usuario de Caja en ';
-                estado.append(elemento('a', { texto: 'Usuarios', href: 'http://localhost:9080/paginas/Usuarios.xhtml' }), '.');
+                estado.append(elemento('a', { texto: 'Usuarios', href: this.dom.administracionUsuarios.href }), '.');
             }
         } catch (error) {
             select.replaceChildren(elemento('option', { texto: 'Responsables no disponibles', value: '' }));
@@ -104,133 +125,67 @@ export default class CajaVista {
     }
 
     elegirCliente(cliente) {
-        this.cliente = cliente;
+        this.control.cliente = cliente;
         this.busquedaClientes.cancelar();
-        porId('cliente').value = '';
-        porId('cliente').hidden = Boolean(cliente);
-        porId('cliente-elegido').hidden = !cliente;
-        porId('cliente-nombre').textContent = cliente?.nombre ?? '';
-        if (cliente) porId('cliente-quitar').focus();
+        this.dom.cliente.value = '';
+        this.dom.cliente.hidden = Boolean(cliente);
+        this.dom.clienteElegido.hidden = !cliente;
+        this.dom.clienteNombre.textContent = cliente?.nombre ?? '';
+        if (cliente) this.dom.clienteQuitar.focus();
     }
 
     agregar(producto) {
         if (this.control.pendiente || this.procesando) return;
         try {
-            this.carrito.agregar(producto);
+            const linea = this.carrito.agregar(producto);
             this.mostrarError();
             this.busquedaProductos.cancelar();
-            porId('producto').value = '';
-            const cantidad = Number(this.carrito.lineas.get(producto.id).cantidad) / 1000;
-            porId('producto-agregado').textContent = `${producto.nombre} agregado · Cantidad en venta: ${cantidad}`;
-            this.renderizarCarrito();
-            porId('producto').focus();
+            this.dom.producto.value = '';
+            this.dom.productoAgregado.textContent = `${producto.nombre} agregado · Cantidad en venta: ${linea.textoCantidad}`;
+            this.carritoVista.mostrar(linea);
+            this.actualizarResumen();
+            this.dom.producto.focus();
         } catch (error) {
             this.mostrarError(error.message);
         }
     }
 
-    renderizarCarrito() {
-        const lineas = porId('lineas');
-        lineas.replaceChildren();
-        for (const [id, linea] of this.carrito.lineas) {
-            const fila = elemento('tr');
-            const nombre = elemento('td', { texto: linea.producto.nombre });
-            nombre.append(elemento('small', {
-                texto: formatearPrecioUnitario(linea.producto.precioVenta) + ' por unidad', clase: 'precio-unitario'
-            }));
-            const cantidad = elemento('input', {
-                type: 'text', inputmode: 'decimal', maxlength: 15,
-                'aria-label': 'Cantidad de ' + linea.producto.nombre
-            });
-            cantidad.value = String(Number(linea.cantidad) / 1000);
-            const importe = elemento('td', { clase: 'importe' });
-            const quitar = elemento('button', {
-                texto: 'Quitar', clase: 'enlace', type: 'button',
-                'aria-label': 'Quitar ' + linea.producto.nombre
-            });
-            const actualizarImporte = () => {
-                importe.textContent = linea.invalida
-                    ? '—' : formatearDinero(Number(importeLinea(linea.producto, linea.cantidad)) / 100);
-            };
-            cantidad.addEventListener('input', () => {
-                const valor = cantidadMilesimas(cantidad.value);
-                linea.textoCantidad = cantidad.value;
-                linea.invalida = valor === null;
-                cantidad.setAttribute('aria-invalid', String(linea.invalida));
-                if (valor !== null) linea.cantidad = valor;
-                actualizarImporte();
-                this.actualizarResumen();
-            });
-            if (linea.invalida) {
-                cantidad.value = linea.textoCantidad;
-                cantidad.setAttribute('aria-invalid', 'true');
-            }
-            quitar.addEventListener('click', () => {
-                this.carrito.lineas.delete(id);
-                porId('carrito-mensaje').textContent = linea.producto.nombre + ' retirado.';
-                this.renderizarCarrito();
-                porId('producto').focus();
-            });
-            actualizarImporte();
-            const control = elemento('td');
-            control.append(cantidad);
-            const accion = elemento('td');
-            accion.append(quitar);
-            fila.append(nombre, control, importe, accion);
-            lineas.append(fila);
-        }
-        const cuenta = this.carrito.lineas.size;
-        porId('cantidad-articulos').textContent = cuenta + (cuenta === 1 ? ' producto' : ' productos');
-        porId('carrito-vacio').hidden = cuenta > 0;
-        porId('carrito-tabla').hidden = cuenta === 0;
-        this.actualizarResumen();
-    }
-
     actualizarResumen() {
-        const pendiente = Boolean(this.control.pendiente);
-        const bloquear = this.procesando || pendiente;
-        const invalida = [...this.carrito.lineas.values()].some(linea => linea.invalida);
-        const total = invalida ? '—' : formatearDinero(Number(this.carrito.total) / 100);
-        porId('total').textContent = total;
-        if (invalida) {
-            this.mostrarError('Ingresa una cantidad mayor que cero, con hasta tres decimales.');
-        } else if (!pendiente && !this.procesando && porId('venta-error').textContent.startsWith('Ingresa una cantidad')) {
-            this.mostrarError();
-        }
-        porId('opciones-venta').disabled = bloquear;
-        porId('producto').disabled = bloquear;
-        for (const control of porId('contenido').querySelectorAll('#buscar-productos button, #productos button, #lineas input, #lineas button')) {
-            control.disabled = bloquear;
-        }
-        const confirmar = porId('confirmar');
+        const { pendiente } = this.control;
+        const bloquear = this.procesando || Boolean(pendiente);
+        const invalida = this.carrito.invalido;
+        const total = pendiente?.resumen ? formatearDinero(pendiente.resumen.total) :
+            invalida ? '—' : formatearDinero(Number(this.carrito.total) / 100);
+        this.dom.total.textContent = total;
+        this.dom.totalCompacto.textContent = total;
+        this.dom.saltoResumen.hidden = this.carrito.lineas.size === 0 || bloquear;
+        this.dom.etiquetaTotal.textContent = pendiente?.resumen ? 'Total confirmado' : 'Total estimado';
+        this.dom.opcionesVenta.disabled = bloquear;
+        this.dom.camposProducto.disabled = bloquear;
+        this.carritoVista.bloquear(bloquear);
+        const confirmar = this.dom.confirmar;
         confirmar.disabled = this.procesando || (!pendiente &&
-            (invalida || this.carrito.lineas.size === 0 || !porId('responsable').value));
+            (invalida || this.carrito.lineas.size === 0 || !this.dom.responsable.value));
         confirmar.textContent = this.procesando
             ? 'Procesando…' : pendiente ? 'Reintentar' : 'Confirmar venta';
-        porId('registrar-cobro').disabled = this.procesando;
-        porId('omitir-cobro').disabled = this.procesando;
+        this.dom.registrarCobro.disabled = this.procesando;
+        this.dom.omitirCobro.disabled = this.procesando;
     }
 
     async confirmar(opciones) {
         if (this.procesando) return;
-        const existe = Boolean(this.control.pendiente);
-        const datos = existe ? null : {
-            usuarioId: porId('responsable').value,
-            clienteId: this.cliente?.id ?? null,
-            metodo: porId('metodo').value === 'DESPUES' ? null : porId('metodo').value,
-            lineas: this.carrito.solicitud(),
-            estimado: this.carrito.total
-        };
         this.procesando = true;
-        this.busquedaProductos.cancelar();
-        this.busquedaClientes.cancelar();
-        porId('producto-agregado').textContent = '';
+        this.pausarBusquedas();
+        this.dom.productoAgregado.textContent = '';
         this.mostrarError();
         this.actualizarResumen();
         try {
-            const resultado = existe ? await this.control.procesar(opciones) : await this.control.iniciar(datos);
+            const resultado = await this.control.confirmar({
+                usuarioId: this.dom.responsable.value, formaPago: this.dom.metodo.value
+            }, opciones);
             if (!this.control.pendiente) {
                 this.carrito.lineas.clear();
+                this.carritoVista.limpiar();
                 this.elegirCliente(null);
             }
             this.mostrarResultado(resultado);
@@ -239,9 +194,9 @@ export default class CajaVista {
             this.mostrarError([error.message, ...campos].join(' '));
         } finally {
             this.procesando = false;
-            this.renderizarCarrito();
-            if (this.ultimoResultado && !porId('resultado').hidden && porId('venta-error').hidden) {
-                porId('resultado-titulo').focus();
+            this.actualizarResumen();
+            if (this.ultimoResultado && !this.dom.resultado.hidden && this.dom.ventaError.hidden) {
+                this.dom.resultadoTitulo.focus();
             }
         }
     }
@@ -249,16 +204,18 @@ export default class CajaVista {
     mostrarResultado(resultado) {
         const { resumen, pago, errorPago, revisarImporte, recuperada } = resultado;
         if (this.ultimoResultado?.resumen.id !== resumen.id) {
-            porId('detalle').hidden = true;
-            porId('detalle').replaceChildren();
-            porId('ver-detalle').setAttribute('aria-expanded', 'false');
+            this.consultaDetalle?.abort();
+            this.consultaDetalle = null;
+            this.dom.detalle.hidden = true;
+            this.dom.detalle.replaceChildren();
+            this.dom.verDetalle.setAttribute('aria-expanded', 'false');
         }
         this.ultimoResultado = resultado;
-        porId('resultado').hidden = false;
-        porId('resultado-resumen').textContent = 'Venta n.º ' + resumen.numeroInterno + ' · Total confirmado ' + formatearDinero(resumen.total);
-        porId('acciones-cobro').hidden = !revisarImporte;
-        porId('registrar-cobro').textContent = 'Registrar pago de ' + formatearDinero(resumen.total);
-        const estado = porId('resultado-pago');
+        this.dom.resultado.hidden = false;
+        this.dom.resultadoResumen.textContent = 'Venta n.º ' + resumen.numeroInterno + ' · Total confirmado ' + formatearDinero(resumen.total);
+        this.dom.accionesCobro.hidden = !revisarImporte;
+        this.dom.registrarCobro.textContent = 'Registrar pago de ' + formatearDinero(resumen.total);
+        const estado = this.dom.resultadoPago;
         estado.classList.toggle('error', Boolean(errorPago));
         if (pago) {
             estado.textContent = 'Pago registrado por ' + formatearDinero(pago.monto) + '.';
@@ -274,24 +231,28 @@ export default class CajaVista {
     }
 
     mostrarError(mensaje = '') {
-        const aviso = porId('venta-error');
+        const aviso = this.dom.ventaError;
         aviso.textContent = mensaje;
         aviso.hidden = !mensaje;
     }
 
     async detalle() {
-        const contenedor = porId('detalle');
+        const contenedor = this.dom.detalle;
         contenedor.hidden = !contenedor.hidden;
-        porId('ver-detalle').setAttribute('aria-expanded', String(!contenedor.hidden));
-        if (contenedor.hidden) return;
+        this.dom.verDetalle.setAttribute('aria-expanded', String(!contenedor.hidden));
+        if (contenedor.hidden || this.consultaDetalle) return;
         const id = this.ultimoResultado.resumen.id;
+        const consulta = new AbortController();
+        this.consultaDetalle = consulta;
         contenedor.textContent = 'Consultando el detalle…';
         try {
-            const detalle = await this.api.detalleVenta(id);
-            if (this.ultimoResultado?.resumen.id !== id) return;
+            const detalle = await this.api.detalleVenta(id, consulta.signal);
+            if (consulta.signal.aborted) return;
             contenedor.replaceChildren(...contenidoDetalleVenta(detalle));
         } catch (error) {
-            if (this.ultimoResultado?.resumen.id === id) contenedor.textContent = error.message;
+            if (consulta.signal.aborted) return;
+            this.consultaDetalle = null;
+            contenedor.textContent = error.message;
         }
     }
 }

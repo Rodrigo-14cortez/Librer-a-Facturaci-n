@@ -1,9 +1,12 @@
 import DefaultError from '../entity/DefaultError.js';
-import { centavos } from '../entity/Carrito.js';
+import Carrito, { centavos } from '../entity/Carrito.js';
 
 const claveLocal = 'libreria.caja.pendiente.v1';
 
 export default class CajaControl {
+    carrito = new Carrito();
+    cliente = null;
+
     constructor(api, almacenamiento = globalThis.sessionStorage, uuid = () => crypto.randomUUID()) {
         this.api = api;
         this.almacenamiento = almacenamiento;
@@ -18,6 +21,18 @@ export default class CajaControl {
     limpiar() {
         this.almacenamiento.removeItem(claveLocal);
         this.pendiente = null;
+    }
+
+    confirmar({ usuarioId, formaPago }, opciones) {
+        if (this.pendiente) return this.procesar(opciones);
+        if (!usuarioId || !formaPago || this.carrito.invalido || !this.carrito.lineas.size) {
+            throw new DefaultError('Revisa los artículos y completa los datos de la venta.');
+        }
+        return this.iniciar({
+            usuarioId, clienteId: this.cliente?.id ?? null,
+            metodo: formaPago === 'DESPUES' ? null : formaPago,
+            lineas: this.carrito.solicitud(), estimado: this.carrito.total
+        });
     }
 
     iniciar({ usuarioId, clienteId, metodo, lineas, estimado }) {
@@ -89,9 +104,11 @@ export default class CajaControl {
             try {
                 resumen = (await this.api.detalleVenta(venta.clave)).resumen;
             } catch (error) {
-                if (error.estado !== 404) {
+                const errorServidor = error.estado >= 500;
+                if (error.estado !== 404 && !errorServidor) {
                     throw new DefaultError('No se pudo verificar la venta pendiente. Usa Reintentar.', { cause: error });
                 }
+                // El alta conserva su UUID aun si falla la consulta previa. La clave primaria protege el reintento.
             }
         }
 

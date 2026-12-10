@@ -1,0 +1,16 @@
+.marco-tabla { overflow-x: auto; }
+.historial + .historial { margin-top: var(--esp-5); }
+.historial p + a { display: inline-block; margin-top: var(--esp-3); }
+.historial h2 + p { margin-top: var(--esp-2); }
+.historial .marco-tabla { margin-top: var(--esp-3); }
+.saldo-venta { max-width: 22rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: var(--esp-2); text-align: left; }
+th { color: var(--secundario); font-size: .85rem; font-weight: 650; background: var(--fondo); }
+td { border-bottom: 1px solid var(--borde); overflow-wrap: anywhere; }
+td button { padding-inline: var(--esp-2); }
+.importe { text-align: right; }
+.historial tbody th { color: var(--texto); background: transparent; border-bottom: 1px solid var(--borde); white-space: nowrap; }
+.historial td button { white-space: nowrap; }
+.accion-tabla { display: inline-flex; min-height: var(--control); align-items: center; }
+#tabla-inventario tbody th { white-space: normal; overflow-wrap: anywhere; }

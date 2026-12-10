@@ -8,7 +8,7 @@ a { color: var(--verde); text-underline-offset: .18em; }
 button, input, select { font: inherit; }
 button, input, select { min-height: var(--control); border-radius: var(--radio); }
 input, select { width: 100%; min-width: 0; padding: var(--esp-2) var(--esp-3); border: 1px solid var(--borde-control); background: var(--superficie); color: var(--texto); }
-button { padding: var(--esp-2) var(--esp-4); border: 1px solid var(--verde); color: white; background: var(--verde); font-weight: 660; cursor: pointer; }
+button { padding: var(--esp-2) var(--esp-4); border: 1px solid var(--verde); color: var(--superficie); background: var(--verde); font-weight: 660; cursor: pointer; }
 button:hover:enabled { background: var(--verde-hover); }
 button:disabled { opacity: .6; cursor: default; }
 button.secundario { border-color: var(--borde-control); color: var(--oscuro); background: var(--superficie); }
