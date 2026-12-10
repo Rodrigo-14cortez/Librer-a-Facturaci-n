@@ -130,6 +130,22 @@ test('un error de pago no crea otra venta y el reintento mantiene su clave', asy
     assert.equal(resultado.pago.ventaId, 'clave-1');
 });
 
+test('reintenta el alta con el mismo UUID si Liberty falla al consultar la operación incierta', async () => {
+    const claves = [];
+    const api = {
+        async registrarVenta(solicitud) {
+            claves.push(solicitud.clave);
+            if (claves.length === 1) throw new DefaultError('Tiempo agotado');
+            return venta(solicitud.clave);
+        },
+        async detalleVenta() { throw new DefaultError('Servicio no disponible', { estado: 500 }); }
+    };
+    const caja = new CajaControl(api, almacen(), secuencia());
+    await assert.rejects(caja.iniciar({ ...datos, metodo: null }), /todavía no se pudo verificar/);
+    assert.equal((await caja.procesar()).resumen.id, 'clave-1');
+    assert.deepEqual(claves, ['clave-1', 'clave-1']);
+});
+
 test('búsqueda combina filtros reales y elimina duplicados', async () => {
     const consultas = [];
     const api = new LibreriaService(async url => {
